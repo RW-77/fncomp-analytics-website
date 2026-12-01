@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache"
 
 import { prisma } from "@/lib/prisma"
 import { CUMULATIVE_DAY, getTournamentDisplayTitle } from "@/lib/tournaments"
+import type { StatsDemo, StatsDemoPlayer } from "@/lib/types"
 
 // ============================================================================
 // Homepage
@@ -92,27 +93,6 @@ export async function getVisitorCount(): Promise<number | null> {
 // Move it on after the next Global Championship.
 const DEMO_TOURNAMENT = "MannekenPis"
 const DEMO_PLAYERS = 10   // from each of the elims and damage contribution leaders
-
-// The demo's data: each leading player's elims, knocks, damage and damage
-// contribution with when (and, except contribution, how far away) they
-// happened, so the page filters them itself as the sliders move. Events are
-// coarsened to keep the payload small (about 13 KB): when is in 30-second
-// steps since the game began, and distance in 5 m steps, capped at 60 (300 m).
-export type StatsDemoPlayer = {
-  name: string
-  elims: number[]          // flat [when, distance, when, distance, ...]
-  knocks: number[]         // same as elims
-  damage: number[]         // flat [when, distance, amount, ...], summed per step pair
-  contribution: number[]   // flat [when, amount, ...], summed per step. Damage on
-                           // players then eliminated; it has no distance, as on the players tab
-}
-
-export type StatsDemo = {
-  title: string
-  href: string        // the tournament's players tab, all days
-  games: number
-  players: StatsDemoPlayer[]
-}
 
 export async function getStatsDemo(): Promise<StatsDemo | null> {
   "use cache"

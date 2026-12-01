@@ -12,7 +12,7 @@ import {
   resolveDay,
   resolveRegion,
 } from "@/lib/tournaments"
-import type { LeaderboardData, PlayerRow, TeamPlayer } from "@/lib/types"
+import type { LeaderboardData, PlayerRow, SerializedEventWindow, TeamPlayer } from "@/lib/types"
 
 // ============================================================================
 // Caching
@@ -36,15 +36,6 @@ function isFinished(windows: { status: string; end_time: Date | null }[]): boole
 // ============================================================================
 // Shell: what the tournament layout shows, from the route params alone
 // ============================================================================
-
-export type SerializedEventWindow = {
-  event_window_id: string
-  day_index: number | null
-  total_matches: number
-  start_time: string | null
-  end_time: string | null
-  region_code: string | null
-}
 
 export type TournamentShell = {
   tournamentId: string

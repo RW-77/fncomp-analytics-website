@@ -6,7 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { CUMULATIVE_DAY, DaySelection, resolveDay, resolveRegion } from "@/lib/tournaments"
-import type { SerializedEventWindow } from "@/lib/tournament-view"
+import type { SerializedEventWindow } from "@/lib/types"
 
 const LEADERBOARD_TAB = { label: "Leaderboard", segment: "leaderboard" } as const
 const BASE_TABS = [

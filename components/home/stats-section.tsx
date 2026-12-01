@@ -5,7 +5,7 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import type { StatsDemo, StatsDemoPlayer } from "@/lib/home"
+import type { StatsDemo, StatsDemoPlayer } from "@/lib/types"
 import { SliderRange } from "@/components/common/slider-range"
 import { SectionHeading } from "@/components/home/section-heading"
 import { StepItem } from "@/components/home/step-item"
