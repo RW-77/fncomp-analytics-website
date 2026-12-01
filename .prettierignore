@@ -1,0 +1,15 @@
+# Generated or vendored
+generated/
+.next/
+components/ui/
+pnpm-lock.yaml
+app/labs/accuracy/demos/*.json
+
+# Local, untracked
+data/
+scripts/
+public/
+
+# Docs prose: Prettier rewrites Markdown syntax (emphasis, blockquotes), not just whitespace
+*.md
+*.mdx
