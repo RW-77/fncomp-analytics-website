@@ -69,17 +69,19 @@ export type SerializedEventWindow = {
 }
 
 // The homepage stats demo's data (getStatsDemo in lib/home.ts): each leading
-// player's elims, knocks, damage and damage contribution with when (and, except contribution, how far away) they
-// happened, so the page filters them itself as the sliders move. Events are
-// coarsened to keep the payload small (about 13 KB): when is in 30-second
-// steps since the game began, and distance in 5 m steps, capped at 60 (300 m).
+// player's elims, knocks, damage and damage contribution with when (and,
+// except contribution, how far away) they happened, so the page filters them
+// itself as the sliders move. Events are coarsened to keep the payload small
+// (about 13 KB): when is in 30-second steps since the game began, and
+// distance in 5 m steps, capped at 60 (300 m).
 export type StatsDemoPlayer = {
   name: string
   elims: number[] // flat [when, distance, when, distance, ...]
   knocks: number[] // same as elims
   damage: number[] // flat [when, distance, amount, ...], summed per step pair
-  contribution: number[] // flat [when, amount, ...], summed per step. Damage on
-  // players then eliminated; it has no distance, as on the players tab
+  // Flat [when, amount, ...], summed per step. Damage on players then
+  // eliminated; it has no distance, as on the players tab.
+  contribution: number[]
 }
 
 export type StatsDemo = {
