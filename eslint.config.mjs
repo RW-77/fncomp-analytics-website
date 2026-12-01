@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Gitignored, not our code: agent skills and fumadocs' generated sources.
+    ".agents/**",
+    ".source/**",
   ]),
 ])
 
