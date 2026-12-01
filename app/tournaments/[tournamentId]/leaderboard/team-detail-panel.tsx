@@ -1,8 +1,8 @@
 import { Flag } from "@/components/common/flag"
+import type { TeamPlayer } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 import { StandingsChart, type StandingGame } from "./standings-chart"
-import type { TeamPlayer } from "./columns"
 
 // Everything the panel renders for the selected team. Header aggregates
 // (rank/points/wins/kills/avgPlacement) reflect the current match-scrubber

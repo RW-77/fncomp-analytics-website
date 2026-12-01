@@ -18,8 +18,9 @@ import { SliderRange } from "@/components/common/slider-range"
 import { DISTANCE_COLUMNS } from "@/lib/stat-capabilities"
 import { DISTANCE_RANGE, DISTANCE_STEP, TIME_RANGE, TIME_STEP, statsQueryString } from "@/lib/stats-query"
 import type { DaySelection } from "@/lib/tournaments"
+import type { PlayerRow } from "@/lib/types"
 
-import { columns, PlayerRow } from "./columns"
+import { columns } from "./columns"
 
 type CheckboxItem = {
   id: string

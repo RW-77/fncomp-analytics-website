@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReplayEngine } from '@/lib/replay/engine'
-import type { PlayerSkin } from '@/lib/replay/match-data'
+import type { PlayerSkin } from '@/lib/replay/types'
 import { useMatchTotals, useReplay } from '@/lib/replay/use-replay'
 import { formatOrdinal } from '@/lib/replay/format'
 import { DetailsHeader } from '@/components/replay/details-header'

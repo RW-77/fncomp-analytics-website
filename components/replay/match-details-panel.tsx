@@ -2,7 +2,7 @@
 
 import type { ReplayEngine } from '@/lib/replay/engine'
 import type { InteractionRecord, MatchRoster, NumberedEngagement } from '@/lib/replay/engagements'
-import type { PlayerSkin } from '@/lib/replay/match-data'
+import type { PlayerSkin } from '@/lib/replay/types'
 import { EngagementDetails } from '@/components/replay/engagement-details'
 import { PlayerDetails } from '@/components/replay/player-details'
 import { TeamDetails } from '@/components/replay/team-details'

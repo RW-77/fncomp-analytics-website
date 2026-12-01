@@ -10,7 +10,7 @@
 // at import time, so nothing here may import from it except types).
 // ---------------------------------------------------------------------------
 
-import type { MatchMetadata } from '@/lib/replay/match-data'
+import type { MatchMetadata } from '@/lib/replay/types'
 
 export type InteractionKind = 'shot_attempt' | 'hit' | 'knock' | 'elim'
 

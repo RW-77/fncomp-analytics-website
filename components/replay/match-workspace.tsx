@@ -20,7 +20,7 @@ import {
   type EventType,
   type InteractionRecord,
 } from '@/lib/replay/engagements'
-import type { ReplayPayload } from '@/lib/replay/replay-payload'
+import type { ReplayPayload } from '@/lib/replay/types'
 import { useEngagementView, useMatchEngagements } from '@/lib/replay/use-engagements'
 import { useReplayEngine } from '@/lib/replay/use-replay'
 import { EventsPanel } from '@/components/replay/events-panel'

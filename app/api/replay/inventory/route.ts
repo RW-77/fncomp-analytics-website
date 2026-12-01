@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cacheLife, cacheTag } from 'next/cache'
 
-import { getMatchInventory, withItemImages, type InventoryPayload } from '@/lib/replay/match-data'
+import { getMatchInventory, withItemImages } from '@/lib/replay/match-data'
+import type { InventoryPayload } from '@/lib/replay/types'
 import { getItemCatalog } from '@/lib/stats'
 
 // Osirion match ids: 32 lowercase hex characters.

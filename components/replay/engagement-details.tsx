@@ -12,7 +12,7 @@ import {
   type TeamOutcome,
 } from '@/lib/replay/engagements'
 import { formatClock, formatClockPrecise, formatDuration } from '@/lib/replay/format'
-import type { PlayerSkin } from '@/lib/replay/match-data'
+import type { PlayerSkin } from '@/lib/replay/types'
 import { OUTCOME_COLORS, OutcomeChip } from '@/components/replay/outcome-chip'
 import { DetailsHeader } from '@/components/replay/details-header'
 import { SkinIcon } from '@/components/replay/skin-icon'

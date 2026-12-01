@@ -12,7 +12,7 @@ import {
   type MatchTotals,
   type ReplaySnapshot,
 } from '@/lib/replay/engine'
-import type { MatchMetadata } from '@/lib/replay/match-data'
+import type { MatchMetadata } from '@/lib/replay/types'
 
 // A file-backed value: its data once loaded, otherwise why there isn't any.
 // One variant per status, so checking them in turn narrows to 'ready'.

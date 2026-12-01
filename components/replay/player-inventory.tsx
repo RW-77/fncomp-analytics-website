@@ -2,7 +2,7 @@
 
 import { Coins, Package } from 'lucide-react'
 import type { InventoryItem, ReplayEngine } from '@/lib/replay/engine'
-import type { ItemInfo, PlayerSkin } from '@/lib/replay/match-data'
+import type { ItemInfo, PlayerSkin } from '@/lib/replay/types'
 import { useInventory } from '@/lib/replay/use-replay'
 import { LoadNote, Skeleton } from '@/components/replay/load-state'
 import { cn } from '@/lib/utils'

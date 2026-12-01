@@ -7,6 +7,7 @@ import type { ReplayMapDefinition } from '@/lib/replay/map-projection'
 import type { MatchEngagements } from '@/lib/replay/engagements'
 import type { ZonePhase } from '@/lib/replay/engine'
 import { imageUrl } from '@/lib/images'
+import type { ItemInfo, MatchInventory, MatchMetadata, PlayerSkin } from '@/lib/replay/types'
 
 const {
     BUCKET_NAME,
@@ -26,25 +27,6 @@ const s3Client = new S3Client({
         secretAccessKey: AWS_SECRET_ACCESS_KEY,
     },
 });
-
-export type MatchMetadata = {
-    schema_version?: number
-    match_id: string
-    hz: number
-    interval_seconds: number
-    total_frames?: number
-    total_chunks?: number
-    duration_seconds?: number
-    player_count?: number
-    index_to_player?: Record<string, string>
-    player_to_index?: Record<string, number>
-    index_to_team?: Record<string, number>
-    id_to_username?: Record<string, string>
-    // The ETL's TIMELINE_VERSION when this timeline was built (absent before
-    // v2). The engine adds it to chunk/zone/shot URLs, which are cached as
-    // immutable, so a rebuilt timeline isn't served from a stale cache.
-    timeline_version?: number
-}
 
 export type MapAssets = {
     definition: ReplayMapDefinition
@@ -70,41 +52,6 @@ export function placementsByReplayTeam(
     }
     return out
 }
-
-// A player's equipped cosmetic (outfit or pickaxe), as the metadata route
-// returns it. imageUrl comes from imageUrl() in lib/images.ts; null when the
-// cosmetic has no image in the catalog.
-export type PlayerSkin = {
-    cosmeticId: string
-    name: string | null
-    imageUrl: string | null
-}
-
-// One change in a player's inventory, as the ETL writes inventory.json:
-// [t, slot, item, count, ammo?] puts items[item] in the slot (ammo = loaded
-// magazine, omitted when 0); [t, slot, -1] empties it. t is replay seconds.
-export type InventoryChange = [number, number, number, number?, number?]
-
-export type MatchInventory = {
-    schema_version: number
-    match_id: string
-    items: string[]                               // item ids, indexed by the changes
-    players: Record<string, InventoryChange[]>    // player id -> changes in time order
-}
-
-// An inventory item for display (see getItemCatalog in lib/stats.ts for the
-// categories). imageUrl comes from imageUrl(); null when the item has no image.
-export type ItemInfo = {
-    name: string | null
-    category: string
-    rarity: string | null
-    ammo: string | null
-    imageUrl: string | null
-}
-
-// What /api/replay/inventory returns: the match's inventory plus display info
-// for every item id in it.
-export type InventoryPayload = MatchInventory & { itemInfo: Record<string, ItemInfo> }
 
 // Gives each player's cosmetic its image URL (see imageUrl in lib/images.ts).
 export function withSkinImages(

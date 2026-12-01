@@ -25,6 +25,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Flag } from "@/components/common/flag"
+import type { PlayerRow } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 // Display metadata for the column manager (label, category, help text, icon).
@@ -48,16 +49,6 @@ declare module "@tanstack/react-table" {
     flex?: boolean
   }
 }
-
-export type PlayerRow = {
-  player: string
-  epicId: string
-  // Raw fnapi flag token (e.g. "GroupIdentity_GeoIdentity_mexico") or null; the
-  // Flag component maps it to an icon. null renders no flag.
-  country: string | null
-  damageRatio: number | null
-  accuracy: number | null
-} & Record<string, number>
 
 function formatStatValue(value: number | null | undefined) {
   // Guard against a column whose backing field isn't populated yet — the

@@ -12,9 +12,7 @@ import {
   resolveDay,
   resolveRegion,
 } from "@/lib/tournaments"
-import type { PlayerRow } from "@/app/tournaments/[tournamentId]/columns"
-import type { TeamPlayer } from "@/app/tournaments/[tournamentId]/leaderboard/columns"
-import type { LeaderboardData } from "@/app/tournaments/[tournamentId]/leaderboard/leaderboard-client"
+import type { LeaderboardData, PlayerRow, TeamPlayer } from "@/lib/types"
 
 // ============================================================================
 // Caching

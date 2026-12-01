@@ -23,8 +23,7 @@
 // ---------------------------------------------------------------------------
 
 import npyjs from 'npyjs'
-import type { InventoryChange, InventoryPayload, ItemInfo, MatchMetadata } from '@/lib/replay/match-data'
-import type { PlayerEventTimes } from '@/lib/stats'
+import type { InventoryChange, InventoryPayload, ItemInfo, MatchMetadata, PlayerEventTimes } from '@/lib/replay/types'
 
 // ---------------------------------------------------------------------------
 // Data types

@@ -2,7 +2,7 @@
 
 import { Plus, Shield } from 'lucide-react'
 import type { PlayerVitals, ReplayEngine } from '@/lib/replay/engine'
-import type { PlayerSkin } from '@/lib/replay/match-data'
+import type { PlayerSkin } from '@/lib/replay/types'
 import { useMatchTotals, useReplay } from '@/lib/replay/use-replay'
 import { DetailsHeader } from '@/components/replay/details-header'
 import { MatchTotalsView } from '@/components/replay/match-totals'

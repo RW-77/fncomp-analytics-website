@@ -5,15 +5,8 @@ import { ArrowUpDown } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Flag } from "@/components/common/flag"
+import type { TeamPlayer } from "@/lib/types"
 import { cn } from "@/lib/utils"
-
-// One teammate's identity for rendering a flag next to their name.
-export type TeamPlayer = {
-  epicId: string
-  name: string
-  // Raw fnapi flag token (or null); the Flag component maps it to an icon.
-  flag: string | null
-}
 
 export type LeaderboardRow = {
   // Stable identity for row selection; carried on the row, not rendered.

@@ -1,7 +1,7 @@
 'use client'
 
 import { User } from 'lucide-react'
-import type { PlayerSkin } from '@/lib/replay/match-data'
+import type { PlayerSkin } from '@/lib/replay/types'
 import { cn } from '@/lib/utils'
 
 // A player's outfit icon: a small square image, the skin's name on hover. The

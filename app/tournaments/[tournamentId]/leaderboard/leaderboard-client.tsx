@@ -4,31 +4,12 @@ import { useCallback, useMemo, useState, useTransition } from "react"
 
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/common/data-table"
+import type { LeaderboardData } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-import { leaderboardColumns, type LeaderboardRow, type TeamPlayer } from "./columns"
+import { leaderboardColumns, type LeaderboardRow } from "./columns"
 import { TeamDetailPanel, type TeamDetail } from "./team-detail-panel"
 import type { StandingGame } from "./standings-chart"
-
-type PerMatch = {
-  points: number
-  win: number
-  kills: number
-  placement: number | null
-  matchId: string | null
-} | null
-
-export type LeaderboardData = {
-  matchCount: number
-  teams: {
-    teamId: string
-    name: string
-    // Per-teammate identities (name + flag) for rendering flags next to names.
-    players: TeamPlayer[]
-    // Results aligned to the global match order; null where the team didn't play.
-    perMatch: PerMatch[]
-  }[]
-}
 
 // "cumulative" = all matches; a number = standings after that match (1-based).
 type Selection = "cumulative" | number

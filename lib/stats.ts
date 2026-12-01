@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma"
-import { PlayerRow } from "@/app/tournaments/[tournamentId]/columns"
-import type { FilterCapabilities, StatFilters } from "@/lib/types"
+import type { FilterCapabilities, PlayerRow, StatFilters } from "@/lib/types"
+import type { PlayerEventTimes } from "@/lib/replay/types"
 import { STAT_CAPABILITIES } from "@/lib/stat-capabilities"
 import { getTournamentDisplayTitle } from "@/lib/tournaments"
 
@@ -204,20 +204,6 @@ export async function getMatchPlacements(matchId: string): Promise<TeamPlacement
   return rows.flatMap((r) =>
     r.placement === null ? [] : [{ placement: r.placement, memberIds: r.team_id.split(":") }]
   )
-}
-
-// Each player's eliminations, knocks and damage in a match, as event times in
-// replay seconds (game_time_seconds: since bus launch), for totalling up to
-// the replay's current time. These are the tables (and so the definitions)
-// behind the leaderboard and players pages: eliminations of opponents (no
-// self-eliminations), knocks of opponents (no self- or teammate knocks), and
-// damage only on standing opponents (HIT_PLAYER: not knocked players, not
-// teammates). Times are sorted; damage pairs are [t, amount].
-export type PlayerEventTimes = {
-  elims: number[]
-  knocks: number[]
-  dealt: [number, number][]
-  taken: [number, number][]
 }
 
 export async function getMatchPlayerEvents(matchId: string): Promise<Record<string, PlayerEventTimes>> {
