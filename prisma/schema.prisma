@@ -34,6 +34,8 @@ model damage_dealt_events {
   @@index([match_id], map: "idx_damage_match")
   @@index([recipient_id], map: "idx_damage_recipient")
   @@index([game_time_seconds], map: "idx_damage_time")
+  // INCLUDE (...) columns aren't expressible here; see fnanalytics-etl migration c6af0a18f6a8.
+  @@index([match_id, game_time_seconds], map: "idx_damage_match_time")
   @@index([weapon_type], map: "idx_damage_weapon")
   @@index([zone], map: "idx_damage_zone")
 }
@@ -241,7 +243,8 @@ model fire_weapon_events {
   @@index([actor_id], map: "idx_fwe_actor")
   @@index([hit_player_id], map: "idx_fwe_hit_player")
   @@index([match_id], map: "idx_fwe_match")
-  @@index([game_time_seconds], map: "idx_fwe_time")
+  // INCLUDE (...) columns aren't expressible here; see fnanalytics-etl migration c6af0a18f6a8.
+  @@index([match_id, game_time_seconds], map: "idx_fwe_match_time")
   @@index([weapon_id], map: "idx_fwe_weapon")
   @@index([zone], map: "idx_fwe_zone")
 }
@@ -329,6 +332,8 @@ model shot_attempt_events {
   @@index([match_id], map: "idx_shotatt_match")
   @@index([recipient_id], map: "idx_shotatt_recipient")
   @@index([game_time_seconds], map: "idx_shotatt_time")
+  // INCLUDE (...) columns aren't expressible here; see fnanalytics-etl migration c6af0a18f6a8.
+  @@index([match_id, game_time_seconds], map: "idx_shotatt_match_time")
   @@index([weapon_id], map: "idx_shotatt_weapon")
 }
 
@@ -420,7 +425,8 @@ model build_placed_events {
 
   @@index([builder_id], map: "idx_buildplaced_builder")
   @@index([match_id], map: "idx_buildplaced_match")
-  @@index([game_time_seconds], map: "idx_buildplaced_time")
+  // INCLUDE (...) columns aren't expressible here; see fnanalytics-etl migration c6af0a18f6a8.
+  @@index([match_id, game_time_seconds], map: "idx_buildplaced_match_time")
   @@index([build_type], map: "idx_buildplaced_type")
 }
 
