@@ -145,6 +145,31 @@
   animation: caret-blink 1s steps(1) infinite;
 }
 
+/*
+ * The players table while a filter change loads (components/common/data-table.tsx):
+ * a gold line sweeps under each affected column's header, and a cell whose
+ * value changed when the new rows land flashes gold back to its own color.
+ * The flash runs on the cell's descendants too, since each sets its own color.
+ */
+@keyframes stat-loading-bar {
+  from { left: -40%; }
+  to { left: 100%; }
+}
+.stat-loading-bar {
+  animation: stat-loading-bar 1s ease-in-out infinite;
+}
+@keyframes stat-flash {
+  from { color: var(--accent-gold); }
+}
+.stat-flash,
+.stat-flash * {
+  animation: stat-flash 0.9s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stat-loading-bar { animation: none; left: 0; width: 100%; opacity: 0.6; }
+  .stat-flash, .stat-flash * { animation: none; }
+}
+
 /* Gold gradient text with a soft glow — used for the hero title accent word. */
 @utility text-gradient-gold {
   background-image: linear-gradient(

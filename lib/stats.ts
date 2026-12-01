@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma"
 import { PlayerRow } from "@/app/tournaments/[tournamentId]/columns"
-import { StatFilters, FilterCapabilities } from "@/lib/types"
+import type { FilterCapabilities, StatFilters } from "@/lib/types"
+import { STAT_CAPABILITIES } from "@/lib/stat-capabilities"
 import { getTournamentDisplayTitle } from "@/lib/tournaments"
 
 // ============================================================================
@@ -376,81 +377,6 @@ function buildWhereClause(
 // ============================================================================
 // Stat Query Functions
 // ============================================================================
-
-/**
- * Stat type definitions with their filter capabilities.
- * Add new stat types here with their specific capabilities.
- */
-const STAT_CAPABILITIES = {
-  eliminations: {
-    supportsMatches: true,
-    supportsWeaponTypes: true,
-    supportsTimeRange: true,
-    supportsDistanceRange: true,
-  } as FilterCapabilities,
-  damageDealt: {
-    supportsMatches: true,
-    supportsWeaponTypes: true,
-    supportsTimeRange: true,
-    supportsDistanceRange: true,
-  } as FilterCapabilities,
-  damageReceived: {
-    supportsMatches: true,
-    supportsWeaponTypes: true,
-    supportsTimeRange: true,
-    supportsDistanceRange: true,
-  } as FilterCapabilities,
-  shotsTaken: {
-    supportsMatches: true,
-    supportsWeaponTypes: false, // fire_weapon_events has weapon_id but not weapon_type
-    supportsTimeRange: true,
-    supportsDistanceRange: true,
-  } as FilterCapabilities,
-  damageContribution: {
-    supportsMatches: true,
-    supportsWeaponTypes: false, // fire_weapon_events has weapon_id but not weapon_type
-    supportsTimeRange: true,
-    supportsDistanceRange: false,
-  } as FilterCapabilities,
-  assists: {
-    supportsMatches: true,
-    supportsWeaponTypes: false, // assist_events has no weapon column
-    supportsTimeRange: true,
-    supportsDistanceRange: false,
-  } as FilterCapabilities,
-  shotAttempts: {
-    supportsMatches: true,
-    supportsWeaponTypes: false, // shot_attempt_events has weapon_id, not weapon_type
-    supportsTimeRange: true,
-    supportsDistanceRange: false, // passing_distance is not a range-to-target
-  } as FilterCapabilities,
-  reboots: {
-    supportsMatches: true,
-    supportsWeaponTypes: false, // reboot_events has no weapon column
-    supportsTimeRange: true,
-    supportsDistanceRange: false,
-  } as FilterCapabilities,
-  revives: {
-    supportsMatches: true,
-    supportsWeaponTypes: false, // revive_events has no weapon column
-    supportsTimeRange: true,
-    supportsDistanceRange: false,
-  } as FilterCapabilities,
-  buildsPlaced: {
-    supportsMatches: true,
-    supportsWeaponTypes: false, // build_placed_events has no weapon column
-    supportsTimeRange: true,
-    supportsDistanceRange: false,
-  } as FilterCapabilities,
-  timeAlive: {
-    supportsMatches: true,
-    supportsWeaponTypes: false, // alive_intervals has no weapon column
-    // Time range IS supported, but via interval clipping in getTimeAliveByPlayer
-    // (not the single-field game_time_seconds filter in buildWhereClause).
-    supportsTimeRange: false,
-    supportsDistanceRange: false,
-  } as FilterCapabilities,
-} as const
 
 /**
  * Gets elimination counts per player, filtered according to capabilities.
