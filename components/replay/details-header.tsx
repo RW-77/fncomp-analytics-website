@@ -1,6 +1,6 @@
-'use client'
+"use client"
 
-import { X } from 'lucide-react'
+import { X } from "lucide-react"
 
 // Header shared by every details-panel view (fight, team, player): an optional
 // back link, the title (with an optional icon beside it, e.g. the player's
@@ -20,7 +20,7 @@ export function DetailsHeader({
   meta?: string
   icon?: React.ReactNode
   action?: React.ReactNode
-  onClose?: () => void          // omit for no close button
+  onClose?: () => void // omit for no close button
   back?: { label: string; onClick: () => void }
   children?: React.ReactNode
 }) {
@@ -28,7 +28,11 @@ export function DetailsHeader({
     <header className="flex items-start gap-3">
       <div className="min-w-0 flex-1">
         {back && (
-          <button type="button" onClick={back.onClick} className="mb-1 text-sm text-sky-400 hover:text-sky-300">
+          <button
+            type="button"
+            onClick={back.onClick}
+            className="mb-1 text-sm text-sky-400 hover:text-sky-300"
+          >
             ← {back.label}
           </button>
         )}
@@ -36,7 +40,9 @@ export function DetailsHeader({
           {icon}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-3">
-              <h2 className="min-w-0 text-xl font-semibold text-white [overflow-wrap:anywhere]">{title}</h2>
+              <h2 className="min-w-0 text-xl font-semibold text-white [overflow-wrap:anywhere]">
+                {title}
+              </h2>
               {action && <div className="ml-auto shrink-0">{action}</div>}
             </div>
             {meta && <p className="mt-1 text-sm tabular-nums text-slate-400">{meta}</p>}

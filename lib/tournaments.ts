@@ -11,16 +11,7 @@
  *   - a title fallback for tournaments missing a curated title
  */
 
-export const KNOWN_REGION_CODES = [
-    "ASIA",
-    "BR",
-    "EU",
-    "ME",
-    "NAC",
-    "NAE",
-    "NAW",
-    "OCE",
-] as const
+export const KNOWN_REGION_CODES = ["ASIA", "BR", "EU", "ME", "NAC", "NAE", "NAW", "OCE"] as const
 
 export type RegionCode = (typeof KNOWN_REGION_CODES)[number]
 
@@ -31,22 +22,22 @@ export const CUMULATIVE_DAY = "cumulative" as const
 export type DaySelection = number | typeof CUMULATIVE_DAY
 
 const REGION_SORT_ORDER = KNOWN_REGION_CODES.reduce<Record<string, number>>(
-    (order, region, index) => {
-        order[region] = index
-        return order
-    },
-    {}
+  (order, region, index) => {
+    order[region] = index
+    return order
+  },
+  {},
 )
 
 export function compareTournamentRegions(left: string, right: string): number {
-    const leftOrder = REGION_SORT_ORDER[left] ?? Number.MAX_SAFE_INTEGER
-    const rightOrder = REGION_SORT_ORDER[right] ?? Number.MAX_SAFE_INTEGER
+  const leftOrder = REGION_SORT_ORDER[left] ?? Number.MAX_SAFE_INTEGER
+  const rightOrder = REGION_SORT_ORDER[right] ?? Number.MAX_SAFE_INTEGER
 
-    if (leftOrder !== rightOrder) {
-        return leftOrder - rightOrder
-    }
+  if (leftOrder !== rightOrder) {
+    return leftOrder - rightOrder
+  }
 
-    return left.localeCompare(right)
+  return left.localeCompare(right)
 }
 
 /**
@@ -58,22 +49,22 @@ export function compareTournamentRegions(left: string, right: string): number {
  * Returns null only when the tournament has no event_windows with a region.
  */
 export function resolveRegion(
-    requestedRegion: string | undefined,
-    availableRegions: string[]
+  requestedRegion: string | undefined,
+  availableRegions: string[],
 ): string | null {
-    if (availableRegions.length === 0) {
-        return null
-    }
+  if (availableRegions.length === 0) {
+    return null
+  }
 
-    if (requestedRegion && availableRegions.includes(requestedRegion)) {
-        return requestedRegion
-    }
+  if (requestedRegion && availableRegions.includes(requestedRegion)) {
+    return requestedRegion
+  }
 
-    if (availableRegions.includes(DEFAULT_REGION)) {
-        return DEFAULT_REGION
-    }
+  if (availableRegions.includes(DEFAULT_REGION)) {
+    return DEFAULT_REGION
+  }
 
-    return [...availableRegions].sort(compareTournamentRegions)[0]
+  return [...availableRegions].sort(compareTournamentRegions)[0]
 }
 
 /**
@@ -85,24 +76,24 @@ export function resolveRegion(
  *   to "cumulative" otherwise.
  */
 export function resolveDay(
-    requestedDay: string | undefined,
-    availableDays: number[]
+  requestedDay: string | undefined,
+  availableDays: number[],
 ): DaySelection | null {
-    if (availableDays.length === 0) {
-        return null
-    }
+  if (availableDays.length === 0) {
+    return null
+  }
 
-    if (requestedDay) {
-        if (requestedDay === CUMULATIVE_DAY) {
-            return CUMULATIVE_DAY
-        }
-        const parsed = Number.parseInt(requestedDay, 10)
-        if (Number.isFinite(parsed) && availableDays.includes(parsed)) {
-            return parsed
-        }
+  if (requestedDay) {
+    if (requestedDay === CUMULATIVE_DAY) {
+      return CUMULATIVE_DAY
     }
+    const parsed = Number.parseInt(requestedDay, 10)
+    if (Number.isFinite(parsed) && availableDays.includes(parsed)) {
+      return parsed
+    }
+  }
 
-    return CUMULATIVE_DAY
+  return CUMULATIVE_DAY
 }
 
 /**
@@ -110,8 +101,8 @@ export function resolveDay(
  * of the tournament_id when a curated title isn't set yet.
  */
 export function getTournamentDisplayTitle(tournament: {
-    tournament_id: string
-    title: string | null
+  tournament_id: string
+  title: string | null
 }): string {
-    return tournament.title ?? tournament.tournament_id.replaceAll("_", " ")
+  return tournament.title ?? tournament.tournament_id.replaceAll("_", " ")
 }

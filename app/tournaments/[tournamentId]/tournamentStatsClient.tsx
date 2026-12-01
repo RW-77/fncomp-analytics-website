@@ -16,7 +16,13 @@ import { Button } from "@/components/ui/button"
 import { DataTable, type CellFlash } from "@/components/common/data-table"
 import { SliderRange } from "@/components/common/slider-range"
 import { DISTANCE_COLUMNS } from "@/lib/stat-capabilities"
-import { DISTANCE_RANGE, DISTANCE_STEP, TIME_RANGE, TIME_STEP, statsQueryString } from "@/lib/stats-query"
+import {
+  DISTANCE_RANGE,
+  DISTANCE_STEP,
+  TIME_RANGE,
+  TIME_STEP,
+  statsQueryString,
+} from "@/lib/stats-query"
 import type { DaySelection } from "@/lib/tournaments"
 import type { PlayerRow } from "@/lib/types"
 
@@ -95,13 +101,16 @@ type CacheEntry = { filters: Filters; rows: PlayerRow[] }
 type Shown = CacheEntry & { previous: PlayerRow[] | null; version: number }
 
 const sameRange = (a: [number, number], b: [number, number]) => a[0] === b[0] && a[1] === b[1]
-const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id))
+const sameSet = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((id) => b.includes(id))
 
 const getPlayerRowId = (row: PlayerRow) => row.epicId
 
 // Every stat column: all but the rank and the player.
 const STAT_COLUMNS: ReadonlySet<string> = new Set(
-  columns.flatMap((c) => ("accessorKey" in c && c.accessorKey !== "player" ? [String(c.accessorKey)] : []))
+  columns.flatMap((c) =>
+    "accessorKey" in c && c.accessorKey !== "player" ? [String(c.accessorKey)] : [],
+  ),
 )
 
 // The stat cells whose value differs from the rows shown before, by player.
@@ -128,13 +137,22 @@ interface Props {
   initialData: PlayerRow[]
 }
 
-export default function TournamentStatsClient({ tournamentId, region, day, matches, initialData }: Props) {
+export default function TournamentStatsClient({
+  tournamentId,
+  region,
+  day,
+  matches,
+  initialData,
+}: Props) {
   const allMatches = matches.map((match) => match.id)
   const [selectedMatches, setSelectedMatches] = useState<string[]>(allMatches)
   const [distanceRange, setDistanceRange] = useState<[number, number]>(DISTANCE_RANGE)
   const [timeRange, setTimeRange] = useState<[number, number]>(TIME_RANGE)
   const queryFor = (f: Filters) =>
-    statsQueryString({ tournamentId, region, day, matches: f.matches, distance: f.distance, time: f.time }, allMatches)
+    statsQueryString(
+      { tournamentId, region, day, matches: f.matches, distance: f.distance, time: f.time },
+      allMatches,
+    )
 
   // The rows on screen and the filters they were computed for, which lag the
   // controls while a change loads. `previous` is the rows before them, for
@@ -154,16 +172,26 @@ export default function TournamentStatsClient({ tournamentId, region, day, match
   // for the same database pool, and the newest waits behind all the stale ones.
   // Responses are kept by query string, so returning to a combination is
   // instant. Seeded with the opening table, the default filters' response.
-  const [cache] = useState(() => new Map<string, CacheEntry>([[
-    queryFor({ matches: allMatches, distance: DISTANCE_RANGE, time: TIME_RANGE }),
-    { filters: { matches: allMatches, distance: DISTANCE_RANGE, time: TIME_RANGE }, rows: initialData },
-  ]]))
+  const [cache] = useState(
+    () =>
+      new Map<string, CacheEntry>([
+        [
+          queryFor({ matches: allMatches, distance: DISTANCE_RANGE, time: TIME_RANGE }),
+          {
+            filters: { matches: allMatches, distance: DISTANCE_RANGE, time: TIME_RANGE },
+            rows: initialData,
+          },
+        ],
+      ]),
+  )
   const wanted = useRef<string | null>(null)
   const wantedFilters = useRef<Filters | null>(null)
   const inFlight = useRef(false)
 
   const show = ({ filters, rows }: CacheEntry) =>
-    setShown((prev) => (prev.rows === rows ? prev : { filters, rows, previous: prev.rows, version: prev.version + 1 }))
+    setShown((prev) =>
+      prev.rows === rows ? prev : { filters, rows, previous: prev.rows, version: prev.version + 1 },
+    )
 
   const run = async (query: string, filters: Filters) => {
     inFlight.current = true
@@ -220,7 +248,11 @@ export default function TournamentStatsClient({ tournamentId, region, day, match
   // difference affects show as loading: only the distance stats when only
   // distance moved, every stat otherwise. This starts as soon as a slider
   // moves, before the debounced request goes out.
-  const currentQuery = queryFor({ matches: selectedMatches, distance: distanceRange, time: timeRange })
+  const currentQuery = queryFor({
+    matches: selectedMatches,
+    distance: distanceRange,
+    time: timeRange,
+  })
   let staleColumns: ReadonlySet<string> | undefined
   if (currentQuery !== queryFor(shown.filters) && currentQuery !== failedQuery) {
     const onlyDistance =

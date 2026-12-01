@@ -91,18 +91,12 @@ export function TeamDetailPanel({ team }: { team: TeamDetail | null }) {
   )
 }
 
-function SectionLabel({
-  children,
-  className,
-}: {
-  children: React.ReactNode
-  className?: string
-}) {
+function SectionLabel({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div
       className={cn(
         "text-[11px] font-semibold tracking-[0.14em] uppercase text-slate-400",
-        className
+        className,
       )}
     >
       {children}
@@ -134,7 +128,7 @@ function GameCard({ game }: { game: StandingGame }) {
       <div
         className={cn(
           "text-lg font-semibold tabular-nums",
-          game.win ? "text-[var(--accent-gold)]" : "text-white"
+          game.win ? "text-[var(--accent-gold)]" : "text-white",
         )}
       >
         {game.placement != null ? ordinal(game.placement) : "—"}

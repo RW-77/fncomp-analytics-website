@@ -35,10 +35,7 @@ export function TournamentTableSkeleton() {
 
         {/* Data rows */}
         {Array.from({ length: 12 }).map((_, i) => (
-          <div
-            key={i}
-            className="flex gap-4 border-b border-white/[0.04] px-4 py-3 last:border-0"
-          >
+          <div key={i} className="flex gap-4 border-b border-white/[0.04] px-4 py-3 last:border-0">
             {[120, 80, 80, 80, 80, 80, 80].map((w, j) => (
               <Skeleton key={j} className="h-3.5" style={{ width: w }} />
             ))}

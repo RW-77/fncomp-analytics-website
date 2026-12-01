@@ -32,7 +32,9 @@ const FINISHED_AFTER_MS = 24 * 60 * 60 * 1000
 
 function isFinished(windows: { status: string; end_time: Date | null }[]): boolean {
   const cutoff = Date.now() - FINISHED_AFTER_MS
-  return windows.every((w) => w.status === "processed" && w.end_time !== null && w.end_time.getTime() < cutoff)
+  return windows.every(
+    (w) => w.status === "processed" && w.end_time !== null && w.end_time.getTime() < cutoff,
+  )
 }
 
 // ============================================================================
@@ -44,10 +46,10 @@ export type TournamentShell = {
   title: string
   finished: boolean
   hasLeaderboard: boolean
-  eventWindows: SerializedEventWindow[]   // by start time, then day
-  availableRegions: string[]              // in display order
+  eventWindows: SerializedEventWindow[] // by start time, then day
+  availableRegions: string[] // in display order
   regionToDays: Record<string, number[]>
-  allDays: number[]                       // across every region; for region-less events
+  allDays: number[] // across every region; for region-less events
 }
 
 // null when the tournament has no event windows (unknown, or not loaded yet).
@@ -79,7 +81,9 @@ export async function getTournamentShell(tournamentId: string): Promise<Tourname
     })) !== null
 
   const sortedDays = (ws: typeof windows) =>
-    [...new Set(ws.map((w) => w.day_index).filter((d): d is number => d !== null))].sort((a, b) => a - b)
+    [...new Set(ws.map((w) => w.day_index).filter((d): d is number => d !== null))].sort(
+      (a, b) => a - b,
+    )
 
   const availableRegions = [
     ...new Set(windows.map((w) => w.events?.region_code).filter((r): r is string => Boolean(r))),
@@ -115,10 +119,10 @@ export async function getTournamentShell(tournamentId: string): Promise<Tourname
 
 export type TournamentView = {
   shell: TournamentShell
-  region: string | null        // null when no window has a region
-  day: DaySelection | null     // null when the region has no numbered days
-  eventWindowIds: string[]     // the windows the view covers
-  canonical: boolean           // the request's params were exactly region and day
+  region: string | null // null when no window has a region
+  day: DaySelection | null // null when the region has no numbered days
+  eventWindowIds: string[] // the windows the view covers
+  canonical: boolean // the request's params were exactly region and day
 }
 
 type QueryValue = string | string[] | undefined
@@ -183,7 +187,11 @@ export function tournamentTabHref(
 // they're cache keys, so they always get the resolved values, never the raw
 // request's.
 async function resolvedView(tournamentId: string, region: string | null, day: DaySelection | null) {
-  return resolveTournamentView(tournamentId, region ?? undefined, day === null ? undefined : String(day))
+  return resolveTournamentView(
+    tournamentId,
+    region ?? undefined,
+    day === null ? undefined : String(day),
+  )
 }
 
 // ============================================================================
@@ -204,7 +212,7 @@ export async function getLeaderboardData(
 }
 
 export type PlayerFilterOptions = {
-  matches: { id: string; label: string }[]   // in start order, "Match 1" first
+  matches: { id: string; label: string }[] // in start order, "Match 1" first
 }
 
 // The players tab's filter choices for a view: its matches. (It has no
@@ -260,7 +268,11 @@ export async function getTournamentMatchCards(
   if (view?.shell.finished) cacheLife("max")
   else cacheLife("minutes")
   if (!view) return { cards: [], maps: {} }
-  return getMatchCards({ tournamentId, regionCode: view.region, eventWindowIds: view.eventWindowIds })
+  return getMatchCards({
+    tournamentId,
+    regionCode: view.region,
+    eventWindowIds: view.eventWindowIds,
+  })
 }
 
 // Per-team, per-match results for the selected windows. The client sums a prefix

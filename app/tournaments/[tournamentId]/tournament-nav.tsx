@@ -46,7 +46,11 @@ function TabNavWithQuery(props: TabNavProps) {
   return <TabNavView {...props} query={useQuery()} />
 }
 
-function TabNavView({ tournamentId, hasLeaderboard, query: { region, day } }: TabNavProps & { query: Query }) {
+function TabNavView({
+  tournamentId,
+  hasLeaderboard,
+  query: { region, day },
+}: TabNavProps & { query: Query }) {
   const pathname = usePathname()
 
   const tabs = hasLeaderboard ? [LEADERBOARD_TAB, ...BASE_TABS] : BASE_TABS
@@ -226,11 +230,11 @@ function TournamentMetaWithQuery(props: MetaProps) {
   return <TournamentMetaView {...props} query={useQuery()} />
 }
 
-function TournamentMetaView({ eventWindows, query: { region, day } }: MetaProps & { query: Query }) {
-
-  let filtered = region
-    ? eventWindows.filter((ew) => ew.region_code === region)
-    : eventWindows
+function TournamentMetaView({
+  eventWindows,
+  query: { region, day },
+}: MetaProps & { query: Query }) {
+  let filtered = region ? eventWindows.filter((ew) => ew.region_code === region) : eventWindows
 
   if (day && day !== CUMULATIVE_DAY) {
     const dayNum = Number(day)
@@ -249,9 +253,7 @@ function TournamentMetaView({ eventWindows, query: { region, day } }: MetaProps 
   const startTime = startTimes.length
     ? new Date(Math.min(...startTimes.map((d) => d.getTime())))
     : null
-  const endTime = endTimes.length
-    ? new Date(Math.max(...endTimes.map((d) => d.getTime())))
-    : null
+  const endTime = endTimes.length ? new Date(Math.max(...endTimes.map((d) => d.getTime()))) : null
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-slate-400">

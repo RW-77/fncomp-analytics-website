@@ -32,7 +32,9 @@ export function StepItem({
         aria-current={active ? "step" : undefined}
         className={cn(
           "group relative flex w-full cursor-pointer items-center gap-4 overflow-hidden rounded-[4px] px-4 py-3 text-left transition-colors",
-          active ? "bg-[var(--panel-selected)]" : "bg-[var(--panel)] hover:bg-[var(--panel-raised)]",
+          active
+            ? "bg-[var(--panel-selected)]"
+            : "bg-[var(--panel)] hover:bg-[var(--panel-raised)]",
         )}
       >
         <span className="min-w-0 flex-1">

@@ -22,7 +22,7 @@ export type StatsQuery = {
   tournamentId: string
   region: string | null
   day: DaySelection | null
-  matches: string[] | null      // null: every match in the view
+  matches: string[] | null // null: every match in the view
   distance: [number, number]
   time: [number, number]
 }
@@ -38,7 +38,10 @@ export function statsQueryString(query: StatsQuery, allMatches: string[]): strin
   if (query.region !== null) params.set("region", query.region)
   if (query.day !== null) params.set("day", String(query.day))
   const matches = query.matches === null ? null : [...new Set(query.matches)].sort()
-  if (matches !== null && !(matches.length === allMatches.length && allMatches.every((id) => matches.includes(id)))) {
+  if (
+    matches !== null &&
+    !(matches.length === allMatches.length && allMatches.every((id) => matches.includes(id)))
+  ) {
     params.set("matches", matches.join(","))
   }
   if (!isFullRange(query.distance, DISTANCE_RANGE)) params.set("distance", query.distance.join(","))
@@ -65,7 +68,8 @@ function parseRange(
 // the reason it's malformed.
 export function parseStatsQuery(params: URLSearchParams): StatsQuery | string {
   const tournamentId = params.get("tournament")
-  if (!tournamentId || !/^[A-Za-z0-9_-]{1,100}$/.test(tournamentId)) return "Missing or invalid tournament"
+  if (!tournamentId || !/^[A-Za-z0-9_-]{1,100}$/.test(tournamentId))
+    return "Missing or invalid tournament"
 
   const dayParam = params.get("day")
   let day: DaySelection | null = null
@@ -79,7 +83,8 @@ export function parseStatsQuery(params: URLSearchParams): StatsQuery | string {
   let matches: string[] | null = null
   if (matchesParam !== null) {
     matches = matchesParam === "" ? [] : matchesParam.split(",")
-    if (matches.length > 500 || matches.some((id) => !/^[0-9a-f]{32}$/.test(id))) return "Invalid matches"
+    if (matches.length > 500 || matches.some((id) => !/^[0-9a-f]{32}$/.test(id)))
+      return "Invalid matches"
   }
 
   const distance = parseRange(params.get("distance"), DISTANCE_RANGE, DISTANCE_STEP)

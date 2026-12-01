@@ -21,8 +21,8 @@ export function DocsSection() {
               How every number is calculated
             </h2>
             <p className="text-base leading-7 text-slate-300">
-              Each stat has a page explaining exactly what it counts and how, with worked examples and interactive
-              visualizations, so you can trust what you&apos;re reading.
+              Each stat has a page explaining exactly what it counts and how, with worked examples
+              and interactive visualizations, so you can trust what you&apos;re reading.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <Link

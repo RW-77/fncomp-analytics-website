@@ -13,7 +13,11 @@ type PageProps = {
   searchParams: Promise<{ region?: string | string[]; day?: string | string[] }>
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ tournamentId: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ tournamentId: string }>
+}): Promise<Metadata> {
   const { tournamentId } = await params
   return tournamentTabMetadata(tournamentId, "leaderboard")
 }

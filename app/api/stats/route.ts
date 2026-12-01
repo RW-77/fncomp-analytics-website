@@ -30,7 +30,8 @@ export async function GET(req: NextRequest) {
     query.day === null ? undefined : String(query.day),
   )
   if (!view) return NextResponse.json({ error: "Tournament not found" }, { status: 404 })
-  if (!view.canonical) return NextResponse.json({ error: "Region or day not in this tournament" }, { status: 400 })
+  if (!view.canonical)
+    return NextResponse.json({ error: "Region or day not in this tournament" }, { status: 400 })
 
   const { matches } = await getPlayerFilterOptions(query.tournamentId, view.region, view.day)
   const allMatches = matches.map((m) => m.id)
@@ -42,18 +43,24 @@ export async function GET(req: NextRequest) {
   // default) to the one that is, so the CDN caches each combination once.
   const normal = statsQueryString(query, allMatches)
   if (normal !== req.nextUrl.searchParams.toString()) {
-    return NextResponse.redirect(new URL(`${req.nextUrl.pathname}?${normal}`, req.nextUrl.origin), 308)
+    return NextResponse.redirect(
+      new URL(`${req.nextUrl.pathname}?${normal}`, req.nextUrl.origin),
+      308,
+    )
   }
 
   // computeFilteredStats reads no matches as no match filter (every game in
   // the database), so no matches selected answers with no rows here.
   const selectedMatches = query.matches ?? allMatches
-  const rows = selectedMatches.length === 0 ? [] : await computeFilteredStats({
-    selectedMatches,
-    weaponTypes: [],   // no weapons filter on the tab: every weapon counts
-    distanceRange: query.distance,
-    timeRange: query.time,
-  })
+  const rows =
+    selectedMatches.length === 0
+      ? []
+      : await computeFilteredStats({
+          selectedMatches,
+          weaponTypes: [], // no weapons filter on the tab: every weapon counts
+          distanceRange: query.distance,
+          timeRange: query.time,
+        })
   return NextResponse.json(rows, {
     headers: { "Cache-Control": view.shell.finished ? CACHE_CONTROL.finished : CACHE_CONTROL.live },
   })

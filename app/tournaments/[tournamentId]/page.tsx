@@ -25,5 +25,7 @@ async function LandingRedirect({ params, searchParams }: PageProps) {
   const { region, day } = await searchParams
   const view = await resolveTournamentView(tournamentId, region, day)
   if (!view) notFound()
-  return redirect(tournamentTabHref(tournamentId, view.shell.hasLeaderboard ? "leaderboard" : "players", view))
+  return redirect(
+    tournamentTabHref(tournamentId, view.shell.hasLeaderboard ? "leaderboard" : "players", view),
+  )
 }

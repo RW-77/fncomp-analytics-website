@@ -21,14 +21,24 @@ export async function getTournamentTitle(tournamentId: string): Promise<string |
 }
 
 const TABS = {
-  leaderboard: { label: "Leaderboard", about: "team standings, points and placements game by game" },
-  players: { label: "Player Stats", about: "every player's eliminations, damage, accuracy and more, filterable by game, distance and time" },
+  leaderboard: {
+    label: "Leaderboard",
+    about: "team standings, points and placements game by game",
+  },
+  players: {
+    label: "Player Stats",
+    about:
+      "every player's eliminations, damage, accuracy and more, filterable by game, distance and time",
+  },
   matches: { label: "Matches", about: "every game, with a 2D replay of each" },
 } as const
 
 // Metadata for one of a tournament's tabs: its title, a description naming
 // the tournament, and the tab's address as the canonical one.
-export async function tournamentTabMetadata(tournamentId: string, tab: keyof typeof TABS): Promise<Metadata> {
+export async function tournamentTabMetadata(
+  tournamentId: string,
+  tab: keyof typeof TABS,
+): Promise<Metadata> {
   const title = await getTournamentTitle(tournamentId)
   if (!title) return { title: "Tournament not found" }
   const { label, about } = TABS[tab]
@@ -37,6 +47,10 @@ export async function tournamentTabMetadata(tournamentId: string, tab: keyof typ
     title: `${title} ${label}`,
     description,
     alternates: { canonical: `/tournaments/${tournamentId}/${tab}` },
-    openGraph: { title: `${title} ${label}`, description, url: `/tournaments/${tournamentId}/${tab}` },
+    openGraph: {
+      title: `${title} ${label}`,
+      description,
+      url: `/tournaments/${tournamentId}/${tab}`,
+    },
   }
 }

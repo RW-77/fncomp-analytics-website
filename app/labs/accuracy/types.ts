@@ -39,7 +39,7 @@ export interface ShotScene {
   actor_username: string
   actor_team: number
   direct_hit: boolean
-  impact_kind: 'player' | 'build' | 'terrain'
+  impact_kind: "player" | "build" | "terrain"
   origin: Vec3
   instigator_location: Vec3 | null
   impact: Vec3

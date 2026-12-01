@@ -99,7 +99,7 @@ export function ColumnManager<TData>({ table }: { table: Table<TData> }) {
                 "ml-auto h-8 text-xs shadow-none",
                 mode === "reorder"
                   ? "border-0 bg-[var(--accent-gold)] font-semibold text-[var(--accent-gold-fg)] hover:bg-[var(--accent-gold-strong)] dark:bg-[var(--accent-gold)] dark:hover:bg-[var(--accent-gold-strong)]"
-                  : "border-[var(--accent-gold)]/30 bg-[var(--panel-raised)] text-[var(--accent-gold)] hover:bg-[var(--panel-selected)] dark:bg-[var(--panel-raised)] dark:hover:bg-[var(--panel-selected)]"
+                  : "border-[var(--accent-gold)]/30 bg-[var(--panel-raised)] text-[var(--accent-gold)] hover:bg-[var(--panel-selected)] dark:bg-[var(--panel-raised)] dark:hover:bg-[var(--panel-selected)]",
               )}
             >
               Reorder
@@ -136,9 +136,7 @@ export function ColumnManager<TData>({ table }: { table: Table<TData> }) {
 function ToggleList<TData>({ table, query }: { table: Table<TData>; query: string }) {
   const matches = (label: string) => label.toLowerCase().includes(query)
 
-  const pinned = table
-    .getAllColumns()
-    .filter((c) => !c.getCanHide() && matches(labelOf(c)))
+  const pinned = table.getAllColumns().filter((c) => !c.getCanHide() && matches(labelOf(c)))
 
   // Group hideable columns by meta.group, preserving first-appearance order.
   const groups: { name: string; columns: Column<TData, unknown>[] }[] = []
@@ -219,7 +217,7 @@ function ColumnToggleRow<TData>({ column }: { column: Column<TData, unknown> }) 
 function ReorderList<TData>({ table, query }: { table: Table<TData>; query: string }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
   const order = table.getState().columnOrder.length
@@ -285,8 +283,9 @@ function SortableRow({
   label: string
   Icon?: React.ComponentType<{ className?: string }>
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id })
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id,
+  })
 
   return (
     <div
@@ -294,7 +293,7 @@ function SortableRow({
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
         "flex items-center gap-2.5 rounded-lg bg-[var(--panel-raised)] px-3 py-2.5",
-        isDragging && "relative z-10 shadow-lg ring-1 ring-sky-400/30"
+        isDragging && "relative z-10 shadow-lg ring-1 ring-sky-400/30",
       )}
     >
       <button

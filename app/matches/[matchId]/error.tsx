@@ -8,7 +8,12 @@ import { MatchPageMessage } from "@/components/replay/match-page-message"
 
 // The server couldn't load the match (the database or S3 failed). Retrying
 // refreshes the server data, then re-renders the page with it.
-export default function MatchError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function MatchError({
+  reset,
+}: {
+  error: Error & { digest?: string }
+  reset: () => void
+}) {
   const router = useRouter()
   const [retrying, startTransition] = useTransition()
 

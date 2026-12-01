@@ -17,9 +17,9 @@ const EVENT_IMAGE_S3_PREFIX = "assets/event-images/"
 
 const hasEventImageStorage = Boolean(
   process.env.BUCKET_NAME &&
-    process.env.BUCKET_REGION &&
-    process.env.AWS_ACCESS_KEY_ID &&
-    process.env.AWS_SECRET_ACCESS_KEY
+  process.env.BUCKET_REGION &&
+  process.env.AWS_ACCESS_KEY_ID &&
+  process.env.AWS_SECRET_ACCESS_KEY,
 )
 
 /**

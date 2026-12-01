@@ -8,10 +8,7 @@ import { getMatchPlayerEvents } from "@/lib/stats"
 // Each player's eliminations, knocks and damage as event times, for the replay
 // panels' whole-match totals (see getMatchPlayerEvents). A match not processed
 // yet just has no events.
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ matchId: string }> }
-) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ matchId: string }> }) {
   const { matchId } = await params
   try {
     return NextResponse.json({ players: await getMatchPlayerEvents(matchId) })

@@ -17,15 +17,18 @@ export type MatchSummary = {
   tournamentId: string | null
   tournamentTitle: string | null
   regionCode: string | null
-  dayIndex: number | null       // 1-based; null for a single-day event
+  dayIndex: number | null // 1-based; null for a single-day event
   startTime: Date | null
-  number: number | null         // null when the match has no tournament
+  number: number | null // null when the match has no tournament
 }
 
 // Each game's number in its tournament: its position by start time among all
 // of the tournament's games in that region, across days, so Day 2's first
 // game follows Day 1's last. The match page and the match cards both use it.
-export async function getMatchNumbers(tournamentId: string, regionCode: string | null): Promise<Map<string, number>> {
+export async function getMatchNumbers(
+  tournamentId: string,
+  regionCode: string | null,
+): Promise<Map<string, number>> {
   const matches = await prisma.matches.findMany({
     where: { event_windows: { tournament_id: tournamentId, events: { region_code: regionCode } } },
     select: { match_id: true },
@@ -39,7 +42,9 @@ export async function getMatchSummary(matchId: string): Promise<MatchSummary | n
     where: { match_id: matchId },
     select: {
       start_time: true,
-      event_windows: { select: { tournament_id: true, day_index: true, events: { select: { region_code: true } } } },
+      event_windows: {
+        select: { tournament_id: true, day_index: true, events: { select: { region_code: true } } },
+      },
     },
   })
   if (!match) return null
@@ -47,14 +52,19 @@ export async function getMatchSummary(matchId: string): Promise<MatchSummary | n
   const regionCode = match.event_windows.events.region_code
   const [tournament, numbers] = await Promise.all([
     tournamentId
-      ? prisma.tournaments.findUnique({ where: { tournament_id: tournamentId }, select: { title: true } })
+      ? prisma.tournaments.findUnique({
+          where: { tournament_id: tournamentId },
+          select: { title: true },
+        })
       : null,
     tournamentId ? getMatchNumbers(tournamentId, regionCode) : null,
   ])
   return {
     matchId,
     tournamentId,
-    tournamentTitle: tournamentId ? getTournamentDisplayTitle({ tournament_id: tournamentId, title: tournament?.title ?? null }) : null,
+    tournamentTitle: tournamentId
+      ? getTournamentDisplayTitle({ tournament_id: tournamentId, title: tournament?.title ?? null })
+      : null,
     regionCode,
     dayIndex: match.event_windows.day_index,
     startTime: match.start_time,
@@ -63,7 +73,7 @@ export async function getMatchSummary(matchId: string): Promise<MatchSummary | n
 }
 
 export async function getMatchBuildVersion(
-  matchId: string
+  matchId: string,
 ): Promise<{ build_major: number; build_minor: number; mode_id: string | null } | null> {
   const match = await prisma.matches.findUnique({
     where: { match_id: matchId },
@@ -88,10 +98,13 @@ export type StoredCosmetic = { cosmeticId: string; name: string | null; imageKey
  * a null name and image.
  */
 export async function getMatchLoadouts(
-  matchId: string
+  matchId: string,
 ): Promise<{ skins: Record<string, StoredCosmetic>; pickaxes: Record<string, StoredCosmetic> }> {
   const rows = await prisma.match_player_cosmetics.findMany({
-    where: { match_id: matchId, loadout_slot: { in: ["LoadoutSlot_Character", "LoadoutSlot_Pickaxe"] } },
+    where: {
+      match_id: matchId,
+      loadout_slot: { in: ["LoadoutSlot_Character", "LoadoutSlot_Pickaxe"] },
+    },
     select: { loadout_slot: true, cosmetic_id: true, match_players: { select: { epic_id: true } } },
   })
   // cosmetic_id is a soft reference (no foreign key), so the catalog is a
@@ -143,7 +156,14 @@ export async function getItemCatalog(itemIds: string[]): Promise<Record<string, 
   const [weapons, augments, statics] = await Promise.all([
     prisma.weapons.findMany({
       where: { id: { in: [...new Set(itemIds.map(baseOf))] } },
-      select: { id: true, name: true, rarity: true, ammo: true, image_key: true, small_image_key: true },
+      select: {
+        id: true,
+        name: true,
+        rarity: true,
+        ammo: true,
+        image_key: true,
+        small_image_key: true,
+      },
     }),
     prisma.augments.findMany({
       where: { id: { in: itemIds } },
@@ -165,22 +185,34 @@ export async function getItemCatalog(itemIds: string[]): Promise<Record<string, 
     const stat = staticById.get(id)
     if (weapon) {
       catalog[id] = {
-        name: weapon.name, category: "weapon", rarity: weapon.rarity, ammo: weapon.ammo,
+        name: weapon.name,
+        category: "weapon",
+        rarity: weapon.rarity,
+        ammo: weapon.ammo,
         imageKey: weapon.small_image_key ?? weapon.image_key,
       }
     } else if (augment) {
       catalog[id] = {
-        name: augment.name, category: "augment", rarity: augment.rarity, ammo: null,
+        name: augment.name,
+        category: "augment",
+        rarity: augment.rarity,
+        ammo: null,
         imageKey: augment.small_image_key ?? augment.image_key,
       }
     } else if (stat) {
       catalog[id] = {
-        name: stat.name, category: stat.category ?? "unknown", rarity: null, ammo: null,
+        name: stat.name,
+        category: stat.category ?? "unknown",
+        rarity: null,
+        ammo: null,
         imageKey: stat.image_key,
       }
     } else {
       catalog[id] = {
-        name: null, category: /pickaxe/i.test(id) ? "pickaxe" : "unknown", rarity: null, ammo: null,
+        name: null,
+        category: /pickaxe/i.test(id) ? "pickaxe" : "unknown",
+        rarity: null,
+        ammo: null,
         imageKey: null,
       }
     }
@@ -204,15 +236,20 @@ export async function getMatchPlacements(matchId: string): Promise<TeamPlacement
     select: { team_id: true, placement: true },
   })
   return rows.flatMap((r) =>
-    r.placement === null ? [] : [{ placement: r.placement, memberIds: r.team_id.split(":") }]
+    r.placement === null ? [] : [{ placement: r.placement, memberIds: r.team_id.split(":") }],
   )
 }
 
-export async function getMatchPlayerEvents(matchId: string): Promise<Record<string, PlayerEventTimes>> {
+export async function getMatchPlayerEvents(
+  matchId: string,
+): Promise<Record<string, PlayerEventTimes>> {
   const where = { match_id: matchId }
   const [players, elims, knocks, damage] = await Promise.all([
     prisma.match_players.findMany({ where, select: { id: true, epic_id: true } }),
-    prisma.elimination_events.findMany({ where, select: { actor_id: true, game_time_seconds: true } }),
+    prisma.elimination_events.findMany({
+      where,
+      select: { actor_id: true, game_time_seconds: true },
+    }),
     prisma.knock_events.findMany({ where, select: { actor_id: true, game_time_seconds: true } }),
     prisma.damage_dealt_events.findMany({
       where,
@@ -255,7 +292,7 @@ export async function getMatchPlayerEvents(matchId: string): Promise<Record<stri
  * multiple event windows (cumulative across days).
  */
 export async function getMatches(
-  eventWindowIds: string[]
+  eventWindowIds: string[],
 ): Promise<Array<{ id: string; label: string }>> {
   if (eventWindowIds.length === 0) {
     return []
@@ -277,7 +314,7 @@ export async function getMatches(
  * until the players tab has a weapons filter; kept for it.
  */
 export async function getWeaponIds(
-  eventWindowIds: string[]
+  eventWindowIds: string[],
 ): Promise<Array<{ id: string; label: string }>> {
   if (eventWindowIds.length === 0) return []
 
@@ -316,7 +353,7 @@ export async function getWeaponIds(
  */
 function buildWhereClause(
   filters: StatFilters,
-  capabilities: FilterCapabilities
+  capabilities: FilterCapabilities,
 ): Record<string, unknown> {
   const where: Record<string, unknown> = {}
 
@@ -366,7 +403,12 @@ async function getEliminationsByPlayer(filters: StatFilters): Promise<Map<number
 
   const map = new Map<number, number>()
   for (const row of results) {
-    if (row.actor_id !== null && row._count && typeof row._count === "object" && "_all" in row._count) {
+    if (
+      row.actor_id !== null &&
+      row._count &&
+      typeof row._count === "object" &&
+      "_all" in row._count
+    ) {
       const count = row._count._all
       if (typeof count === "number") {
         map.set(row.actor_id, count)
@@ -391,7 +433,12 @@ async function getDamageDealtByPlayer(filters: StatFilters): Promise<Map<number,
 
   const map = new Map<number, number>()
   for (const row of results) {
-    if (row.actor_id !== null && row._sum && row._sum.damage_amount !== null && row._sum.damage_amount !== undefined) {
+    if (
+      row.actor_id !== null &&
+      row._sum &&
+      row._sum.damage_amount !== null &&
+      row._sum.damage_amount !== undefined
+    ) {
       map.set(row.actor_id, row._sum.damage_amount)
     }
   }
@@ -413,7 +460,12 @@ async function getDamageReceivedByPlayer(filters: StatFilters): Promise<Map<numb
 
   const map = new Map<number, number>()
   for (const row of results) {
-    if (row.recipient_id !== null && row._sum && row._sum.damage_amount !== null && row._sum.damage_amount !== undefined) {
+    if (
+      row.recipient_id !== null &&
+      row._sum &&
+      row._sum.damage_amount !== null &&
+      row._sum.damage_amount !== undefined
+    ) {
       map.set(row.recipient_id, row._sum.damage_amount)
     }
   }
@@ -498,7 +550,7 @@ async function getAssistsByPlayer(filters: StatFilters): Promise<Map<number, num
  */
 async function getShotAttemptsByPlayer(
   filters: StatFilters,
-  hitsOnly = false
+  hitsOnly = false,
 ): Promise<Map<number, number>> {
   const whereClause = buildWhereClause(filters, STAT_CAPABILITIES.shotAttempts)
   if (hitsOnly) whereClause.direct_hit = true
@@ -816,7 +868,8 @@ export async function computeFilteredStats(filters: StatFilters): Promise<Player
   damageContributionMap.forEach((damage, actorId) => {
     const playerInfo = playerInfoMap.get(actorId)
     if (playerInfo) {
-      getOrCreateRow(playerInfo.epicId, playerInfo.displayName).damageContribution += Math.round(damage)
+      getOrCreateRow(playerInfo.epicId, playerInfo.displayName).damageContribution +=
+        Math.round(damage)
     }
   })
 

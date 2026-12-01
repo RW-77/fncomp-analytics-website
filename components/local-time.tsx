@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react"
 
 const FORMATS = {
-  time: new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }),          // 9:38 PM
+  time: new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }), // 9:38 PM
   date: new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }), // Oct 1, 2026
 }
 

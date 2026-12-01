@@ -1,17 +1,17 @@
-'use client'
+"use client"
 
-import type { ReplayEngine } from '@/lib/replay/engine'
-import type { InteractionRecord, MatchRoster, NumberedEngagement } from '@/lib/replay/engagements'
-import type { PlayerSkin } from '@/lib/replay/types'
-import { EngagementDetails } from '@/components/replay/engagement-details'
-import { PlayerDetails } from '@/components/replay/player-details'
-import { TeamDetails } from '@/components/replay/team-details'
+import type { ReplayEngine } from "@/lib/replay/engine"
+import type { InteractionRecord, MatchRoster, NumberedEngagement } from "@/lib/replay/engagements"
+import type { PlayerSkin } from "@/lib/replay/types"
+import { EngagementDetails } from "@/components/replay/engagement-details"
+import { PlayerDetails } from "@/components/replay/player-details"
+import { TeamDetails } from "@/components/replay/team-details"
 
 // What the details panel shows: one thing at a time.
 export type DetailsPanelContent =
-  | { kind: 'engagement'; engagement: NumberedEngagement }
-  | { kind: 'team'; teamId: number }
-  | { kind: 'player'; playerId: string }
+  | { kind: "engagement"; engagement: NumberedEngagement }
+  | { kind: "team"; teamId: number }
+  | { kind: "player"; playerId: string }
 
 // The details panel's content, picked by kind. Names, skins and placements
 // come in as props; the team and player views read live state from the engine.
@@ -39,14 +39,14 @@ export function MatchDetailsPanel({
   onInspect: (record: InteractionRecord) => void
   onOpenPlayer: (playerId: string) => void
   onGoToTeam: (teamId: number) => void
-  onBackToTeam?: () => void          // offered on a fight while viewing as a team
+  onBackToTeam?: () => void // offered on a fight while viewing as a team
   onClose: () => void
 }) {
   const teamName = (id: number) => roster.teamLabels[id] ?? `Team ${id}`
   const playerName = (id: string) => roster.playerNames[id] ?? id.slice(0, 8)
 
   switch (content.kind) {
-    case 'engagement':
+    case "engagement":
       return (
         <EngagementDetails
           engagement={content.engagement.engagement}
@@ -61,7 +61,7 @@ export function MatchDetailsPanel({
           onBack={onBackToTeam}
         />
       )
-    case 'team':
+    case "team":
       return (
         <TeamDetails
           engine={engine}
@@ -77,7 +77,7 @@ export function MatchDetailsPanel({
           onClose={onClose}
         />
       )
-    case 'player': {
+    case "player": {
       const team = roster.teamOfPlayer[content.playerId]
       return (
         <PlayerDetails
@@ -86,7 +86,7 @@ export function MatchDetailsPanel({
           name={playerName(content.playerId)}
           skin={skins[content.playerId]}
           pickaxe={pickaxes[content.playerId]}
-          teamLabel={team !== undefined ? teamName(team) : ''}
+          teamLabel={team !== undefined ? teamName(team) : ""}
           onClose={onClose}
           onGoToTeam={team !== undefined ? () => onGoToTeam(team) : undefined}
         />

@@ -47,7 +47,9 @@ export async function POST(req: NextRequest) {
     !tags.every((tag): tag is string => typeof tag === "string" && TAG.test(tag))
   ) {
     return NextResponse.json(
-      { error: `tags must be 1-${MAX_TAGS} of "tournaments", "tournament:<id>", "match:<matchId>"` },
+      {
+        error: `tags must be 1-${MAX_TAGS} of "tournaments", "tournament:<id>", "match:<matchId>"`,
+      },
       { status: 400 },
     )
   }

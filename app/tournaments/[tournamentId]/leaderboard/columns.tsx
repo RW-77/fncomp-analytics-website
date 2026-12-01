@@ -40,7 +40,7 @@ function SortableHeader({
         "h-auto min-h-8 w-full justify-center gap-1 px-2 py-1 text-center text-[14px] leading-tight tracking-tight whitespace-normal hover:bg-transparent",
         sorted
           ? "text-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
-          : "text-slate-400 hover:text-white"
+          : "text-slate-400 hover:text-white",
       )}
     >
       <span>{label}</span>
@@ -94,8 +94,7 @@ export const leaderboardColumns: ColumnDef<LeaderboardRow>[] = [
     // Break points ties by total eliminations (higher = better), matching the
     // official leaderboard order and how the standings rank is computed.
     sortingFn: (a, b) =>
-      a.original.points - b.original.points ||
-      a.original.kills - b.original.kills,
+      a.original.points - b.original.points || a.original.kills - b.original.kills,
     header: ({ column }) => (
       <SortableHeader
         label="Points"

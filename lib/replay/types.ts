@@ -2,7 +2,7 @@
 // browser code that plays it. Kept free of server imports (S3, Prisma) so
 // browser code can import them.
 
-import type { ReplayMapDefinition } from '@/lib/replay/map-projection'
+import type { ReplayMapDefinition } from "@/lib/replay/map-projection"
 
 export type MatchMetadata = {
   schema_version?: number
@@ -40,8 +40,8 @@ export type InventoryChange = [number, number, number, number?, number?]
 export type MatchInventory = {
   schema_version: number
   match_id: string
-  items: string[]                               // item ids, indexed by the changes
-  players: Record<string, InventoryChange[]>    // player id -> changes in time order
+  items: string[] // item ids, indexed by the changes
+  players: Record<string, InventoryChange[]> // player id -> changes in time order
 }
 
 // An inventory item for display (see getItemCatalog in lib/stats.ts for the
@@ -79,8 +79,8 @@ export type PlayerEventTimes = {
 export type ReplayPayload = {
   metadata: MatchMetadata
   mapDefinition: ReplayMapDefinition | null
-  mapImageUrl: string | null            // see getMapAssets
-  skins: Record<string, PlayerSkin>     // player id -> outfit; empty when the match has no loadout data
-  pickaxes: Record<string, PlayerSkin>  // player id -> pickaxe cosmetic; likewise
-  placements: Record<string, number>    // replay team id -> placement (1 = won); empty when not on the leaderboard
+  mapImageUrl: string | null // see getMapAssets
+  skins: Record<string, PlayerSkin> // player id -> outfit; empty when the match has no loadout data
+  pickaxes: Record<string, PlayerSkin> // player id -> pickaxe cosmetic; likewise
+  placements: Record<string, number> // replay team id -> placement (1 = won); empty when not on the leaderboard
 }

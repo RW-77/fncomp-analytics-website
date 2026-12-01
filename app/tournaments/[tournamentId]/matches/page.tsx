@@ -3,7 +3,11 @@ import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 
 import { tournamentTabMetadata } from "@/lib/seo"
-import { getTournamentMatchCards, resolveTournamentView, tournamentTabHref } from "@/lib/tournament-view"
+import {
+  getTournamentMatchCards,
+  resolveTournamentView,
+  tournamentTabHref,
+} from "@/lib/tournament-view"
 import { MatchCard } from "@/components/matches/match-card"
 
 import { TournamentTableSkeleton } from "../tournament-table-skeleton"
@@ -13,7 +17,11 @@ type PageProps = {
   searchParams: Promise<{ region?: string | string[]; day?: string | string[] }>
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ tournamentId: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ tournamentId: string }>
+}): Promise<Metadata> {
   const { tournamentId } = await params
   return tournamentTabMetadata(tournamentId, "matches")
 }

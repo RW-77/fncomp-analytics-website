@@ -1,14 +1,14 @@
-'use client'
+"use client"
 
-import { useState } from 'react'
-import { ChevronDown } from 'lucide-react'
-import type { EventType } from '@/lib/replay/engagements'
-import { cn } from '@/lib/utils'
+import { useState } from "react"
+import { ChevronDown } from "lucide-react"
+import type { EventType } from "@/lib/replay/engagements"
+import { cn } from "@/lib/utils"
 
 export type EventTypeOption = {
   id: EventType
-  label: string     // "Early game fights"
-  count: number     // how many the viewed team has
+  label: string // "Early game fights"
+  count: number // how many the viewed team has
 }
 
 // Which event types the list and the map show. A row that opens into a
@@ -20,7 +20,7 @@ export function EventTypeFilter({
   onChange,
 }: {
   types: EventTypeOption[]
-  hidden: EventType[]                      // the unchecked types
+  hidden: EventType[] // the unchecked types
   onChange: (hidden: EventType[]) => void
 }) {
   // Whether the checklist is open. Only this component cares, so it lives here.
@@ -28,11 +28,13 @@ export function EventTypeFilter({
 
   const shown = types.filter((t) => !hidden.includes(t.id))
   const filtered = shown.length < types.length
-  const summary =
-    !filtered ? 'All'
-      : shown.length === 0 ? 'None'
-      : shown.length === 1 ? shown[0].label
-      : `${shown.length} of ${types.length}`
+  const summary = !filtered
+    ? "All"
+    : shown.length === 0
+      ? "None"
+      : shown.length === 1
+        ? shown[0].label
+        : `${shown.length} of ${types.length}`
 
   const toggle = (id: EventType) =>
     onChange(hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id])
@@ -45,15 +47,25 @@ export function EventTypeFilter({
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         className={cn(
-          'flex h-9 w-full items-center gap-2 rounded-sm border bg-[var(--panel-inset)] pl-2.5 pr-2 text-left text-sm',
-          filtered ? 'border-sky-400/50' : 'border-white/[0.08] hover:border-white/15',
+          "flex h-9 w-full items-center gap-2 rounded-sm border bg-[var(--panel-inset)] pl-2.5 pr-2 text-left text-sm",
+          filtered ? "border-sky-400/50" : "border-white/[0.08] hover:border-white/15",
         )}
       >
         <span className="text-slate-400">Event types</span>
-        <span className={cn('min-w-0 flex-1 truncate text-right font-semibold', filtered ? 'text-sky-300' : 'text-slate-100')}>
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate text-right font-semibold",
+            filtered ? "text-sky-300" : "text-slate-100",
+          )}
+        >
           {summary}
         </span>
-        <ChevronDown className={cn('size-4 shrink-0 text-slate-400 transition-transform', open && 'rotate-180')} />
+        <ChevronDown
+          className={cn(
+            "size-4 shrink-0 text-slate-400 transition-transform",
+            open && "rotate-180",
+          )}
+        />
       </button>
 
       {open && (

@@ -1,11 +1,11 @@
-'use client'
+"use client"
 
-import { Coins, Package } from 'lucide-react'
-import type { InventoryItem, ReplayEngine } from '@/lib/replay/engine'
-import type { ItemInfo, PlayerSkin } from '@/lib/replay/types'
-import { useInventory } from '@/lib/replay/use-replay'
-import { LoadNote, Skeleton } from '@/components/replay/load-state'
-import { cn } from '@/lib/utils'
+import { Coins, Package } from "lucide-react"
+import type { InventoryItem, ReplayEngine } from "@/lib/replay/engine"
+import type { ItemInfo, PlayerSkin } from "@/lib/replay/types"
+import { useInventory } from "@/lib/replay/use-replay"
+import { LoadNote, Skeleton } from "@/components/replay/load-state"
+import { cn } from "@/lib/utils"
 
 // ---------------------------------------------------------------------------
 // A player's inventory at the current replay time, laid out after the in-game
@@ -21,38 +21,41 @@ import { cn } from '@/lib/utils'
 // rarity (the hand-maintained static items) get a neutral tile, a step lighter
 // than the HUD's empty slot (#232737).
 const RARITY_BG: Record<string, string> = {
-  Common: '#7C8084',
-  Uncommon: '#45861E',
-  Rare: '#0A78B5',
-  Epic: '#7B3FB3',
-  Legendary: '#B5651D',
-  Mythic: '#B8962B',
-  Transcendent: '#138E99',
+  Common: "#7C8084",
+  Uncommon: "#45861E",
+  Rare: "#0A78B5",
+  Epic: "#7B3FB3",
+  Legendary: "#B5651D",
+  Mythic: "#B8962B",
+  Transcendent: "#138E99",
 }
-const NEUTRAL_BG = '#3B4050'
-const EMPTY_SLOT_BG = '#232737'
+const NEUTRAL_BG = "#3B4050"
+const EMPTY_SLOT_BG = "#232737"
 
 // The hotbar row spans the panel like the bars above it: pickaxe + a five-item
 // hotbar. Unused columns show as empty slots, as in-game.
 const HOTBAR_COLUMNS = 6
 
 // Which section an item goes in, by its category (see getItemCatalog).
-const HOTBAR = new Set(['weapon', 'consumable', 'utility', 'melee'])
-const SMALL = new Set(['augment', 'objective'])
+const HOTBAR = new Set(["weapon", "consumable", "utility", "melee"])
+const SMALL = new Set(["augment", "objective"])
 // Gold, then wood, brick, metal (the in-game order). Fixed ids, so each shows
 // its icon (from the match's item info) even before the player has any.
-const GOLD_ID = 'Athena_WadsItemData'
-const MATERIALS = ['WoodItemData', 'StoneItemData', 'MetalItemData']
+const GOLD_ID = "Athena_WadsItemData"
+const MATERIALS = ["WoodItemData", "StoneItemData", "MetalItemData"]
 
-function section(itemId: string, info: ItemInfo | undefined): 'pickaxe' | 'hotbar' | 'small' | null {
-  const category = info?.category ?? 'unknown'
-  if (category === 'pickaxe') return 'pickaxe'
-  if (HOTBAR.has(category)) return 'hotbar'
-  if (SMALL.has(category)) return 'small'
+function section(
+  itemId: string,
+  info: ItemInfo | undefined,
+): "pickaxe" | "hotbar" | "small" | null {
+  const category = info?.category ?? "unknown"
+  if (category === "pickaxe") return "pickaxe"
+  if (HOTBAR.has(category)) return "hotbar"
+  if (SMALL.has(category)) return "small"
   // In no catalog yet (a new season's item): weapon-like ids go on the hotbar,
   // anything else with the small items, so nothing the player holds is hidden.
-  if (category === 'unknown') return /^W(M)?ID_/.test(itemId) ? 'hotbar' : 'small'
-  return null   // materials, ammo, gold (shown separately); build pieces, edit tool (hidden)
+  if (category === "unknown") return /^W(M)?ID_/.test(itemId) ? "hotbar" : "small"
+  return null // materials, ammo, gold (shown separately); build pieces, edit tool (hidden)
 }
 
 export function PlayerInventory({
@@ -64,13 +67,18 @@ export function PlayerInventory({
   engine: ReplayEngine
   playerId: string
   pickaxe: PlayerSkin | undefined
-  compact?: boolean         // the team panel: the hotbar row only
+  compact?: boolean // the team panel: the hotbar row only
 }) {
   const inventory = useInventory(engine, playerId)
-  if (inventory.status === 'loading') return <InventorySkeleton compact={compact} />
-  if (inventory.status === 'missing') return <LoadNote className="text-xs">No inventory data for this match.</LoadNote>
-  if (inventory.status === 'error') {
-    return <LoadNote className="text-xs" onRetry={() => engine.retry()}>Couldn&apos;t load the inventory.</LoadNote>
+  if (inventory.status === "loading") return <InventorySkeleton compact={compact} />
+  if (inventory.status === "missing")
+    return <LoadNote className="text-xs">No inventory data for this match.</LoadNote>
+  if (inventory.status === "error") {
+    return (
+      <LoadNote className="text-xs" onRetry={() => engine.retry()}>
+        Couldn&apos;t load the inventory.
+      </LoadNote>
+    )
   }
   const items = inventory.data
   const info = engine.itemInfo
@@ -79,9 +87,9 @@ export function PlayerInventory({
   const totals = new Map<string, number>()
   for (const it of items) totals.set(it.itemId, (totals.get(it.itemId) ?? 0) + it.count)
 
-  const pickaxes = items.filter((it) => section(it.itemId, info[it.itemId]) === 'pickaxe')
-  const hotbar = items.filter((it) => section(it.itemId, info[it.itemId]) === 'hotbar')
-  const small = items.filter((it) => section(it.itemId, info[it.itemId]) === 'small')
+  const pickaxes = items.filter((it) => section(it.itemId, info[it.itemId]) === "pickaxe")
+  const hotbar = items.filter((it) => section(it.itemId, info[it.itemId]) === "hotbar")
+  const small = items.filter((it) => section(it.itemId, info[it.itemId]) === "small")
 
   if (pickaxes.length + hotbar.length + small.length === 0) {
     return <p className="text-xs text-slate-500">No items</p>
@@ -93,7 +101,7 @@ export function PlayerInventory({
   return (
     <div className="grid gap-1.5">
       <div
-        className={cn('grid', compact ? 'gap-0.5' : 'gap-1')}
+        className={cn("grid", compact ? "gap-0.5" : "gap-1")}
         style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
       >
         {pickaxes.slice(0, 1).map((it) => (
@@ -101,14 +109,19 @@ export function PlayerInventory({
             key={it.slot}
             imageUrl={pickaxe?.imageUrl ?? null}
             background={NEUTRAL_BG}
-            title={pickaxe?.name ? `${pickaxe.name} (pickaxe)` : 'Pickaxe'}
+            title={pickaxe?.name ? `${pickaxe.name} (pickaxe)` : "Pickaxe"}
           />
         ))}
         {hotbar.map((it) => (
           <HotbarTile key={it.slot} item={it} info={info} totals={totals} />
         ))}
         {Array.from({ length: empty }, (_, i) => (
-          <div key={`empty-${i}`} aria-hidden className="aspect-square" style={{ background: EMPTY_SLOT_BG }} />
+          <div
+            key={`empty-${i}`}
+            aria-hidden
+            className="aspect-square"
+            style={{ background: EMPTY_SLOT_BG }}
+          />
         ))}
       </div>
 
@@ -121,7 +134,7 @@ export function PlayerInventory({
                 key={it.slot}
                 size={30}
                 imageUrl={i?.imageUrl ?? null}
-                background={i?.rarity ? RARITY_BG[i.rarity] ?? NEUTRAL_BG : NEUTRAL_BG}
+                background={i?.rarity ? (RARITY_BG[i.rarity] ?? NEUTRAL_BG) : NEUTRAL_BG}
                 title={i?.name ?? it.itemId}
                 corner={it.count > 1 ? it.count : null}
               />
@@ -133,7 +146,7 @@ export function PlayerInventory({
       {!compact && (
         <div className="grid grid-cols-4 gap-1">
           <Resource
-            label={info[GOLD_ID]?.name ?? 'Gold'}
+            label={info[GOLD_ID]?.name ?? "Gold"}
             count={totals.get(GOLD_ID) ?? 0}
             icon={info[GOLD_ID]?.imageUrl ?? null}
             fallback={<Coins className="size-4 text-amber-300" />}
@@ -159,7 +172,7 @@ function InventorySkeleton({ compact }: { compact: boolean }) {
   return (
     <div className="grid gap-1.5">
       <div
-        className={cn('grid', compact ? 'gap-0.5' : 'gap-1')}
+        className={cn("grid", compact ? "gap-0.5" : "gap-1")}
         style={{ gridTemplateColumns: `repeat(${HOTBAR_COLUMNS}, minmax(0, 1fr))` }}
       >
         {Array.from({ length: HOTBAR_COLUMNS }, (_, i) => (
@@ -187,9 +200,9 @@ function HotbarTile({
   // Other weapon-catalog items have their own ammo types — a Chug Jug's is its
   // charge — so loaded/reserve only applies to the former.
   const ammoInfo = i?.ammo ? info[i.ammo] : undefined
-  const usesCarriedAmmo = ammoInfo?.category === 'ammo'
-  const reserve = usesCarriedAmmo && i?.ammo ? totals.get(i.ammo) ?? 0 : undefined
-  const ammoIcon = usesCarriedAmmo ? ammoInfo?.imageUrl ?? null : null
+  const usesCarriedAmmo = ammoInfo?.category === "ammo"
+  const reserve = usesCarriedAmmo && i?.ammo ? (totals.get(i.ammo) ?? 0) : undefined
+  const ammoIcon = usesCarriedAmmo ? (ammoInfo?.imageUrl ?? null) : null
 
   const name = i?.name ?? item.itemId
   const title = [
@@ -197,7 +210,9 @@ function HotbarTile({
     usesCarriedAmmo ? `${item.ammo} loaded` : null,
     reserve !== undefined ? `${reserve} reserve` : null,
     item.count > 1 ? `×${item.count}` : null,
-  ].filter(Boolean).join(' · ')
+  ]
+    .filter(Boolean)
+    .join(" · ")
 
   let corner: React.ReactNode = null
   if (reserve !== undefined) {
@@ -215,7 +230,7 @@ function HotbarTile({
   return (
     <Tile
       imageUrl={i?.imageUrl ?? null}
-      background={i?.rarity ? RARITY_BG[i.rarity] ?? NEUTRAL_BG : NEUTRAL_BG}
+      background={i?.rarity ? (RARITY_BG[i.rarity] ?? NEUTRAL_BG) : NEUTRAL_BG}
       title={title}
       corner={corner}
     />
@@ -230,7 +245,7 @@ function Tile({
   title,
   corner = null,
 }: {
-  size?: number             // css px; omit to fill the grid cell
+  size?: number // css px; omit to fill the grid cell
   imageUrl: string | null
   background: string
   title: string
@@ -246,7 +261,11 @@ function Tile({
         // A plain <img>: presigned S3 URLs change per page load, so
         // next/image's optimizer would only add a hop.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={imageUrl} alt={title} className="absolute inset-0 size-full object-contain p-[7%]" />
+        <img
+          src={imageUrl}
+          alt={title}
+          className="absolute inset-0 size-full object-contain p-[7%]"
+        />
       ) : (
         <span className="absolute inset-0 grid place-items-center text-white/35">
           <Package className="size-[45%]" />
@@ -274,7 +293,10 @@ function Resource({
   fallback: React.ReactNode
 }) {
   return (
-    <div title={label} className="flex items-center justify-center gap-1.5 bg-white/[0.04] px-1.5 py-1">
+    <div
+      title={label}
+      className="flex items-center justify-center gap-1.5 bg-white/[0.04] px-1.5 py-1"
+    >
       {icon ? (
         // eslint-disable-next-line @next/next/no-img-element -- presigned S3 URL
         <img src={icon} alt="" className="size-5 shrink-0 object-contain" />

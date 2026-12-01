@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { StepItem } from "@/components/home/step-item"
 
-type Step = { at: number; title: string; body: string }   // at: seconds into the clip
+type Step = { at: number; title: string; body: string } // at: seconds into the clip
 type Demo = { title: string; src: string; poster: string; aspect: string; steps: Step[] }
 
 // Two screen recordings of the match page, each with the steps it walks
@@ -18,9 +18,21 @@ const DEMOS: Demo[] = [
     poster: "/videos/replay-fights-poster.webp",
     aspect: "1920 / 1004",
     steps: [
-      { at: 0, title: "Follow a team", body: "Pick a team to see the key events that shaped their game." },
-      { at: 5, title: "Open a fight", body: "Jump to an early or midgame fight to see who won it, and how each team and player did." },
-      { at: 16, title: "Step through every action", body: "See the individual shots, hits, knocks, and elims within a fight. Click any of them to step through it." },
+      {
+        at: 0,
+        title: "Follow a team",
+        body: "Pick a team to see the key events that shaped their game.",
+      },
+      {
+        at: 5,
+        title: "Open a fight",
+        body: "Jump to an early or midgame fight to see who won it, and how each team and player did.",
+      },
+      {
+        at: 16,
+        title: "Step through every action",
+        body: "See the individual shots, hits, knocks, and elims within a fight. Click any of them to step through it.",
+      },
     ],
   },
   {
@@ -29,15 +41,27 @@ const DEMOS: Demo[] = [
     poster: "/videos/replay-players-poster.webp",
     aspect: "1920 / 1228",
     steps: [
-      { at: 0.5, title: "Click a player", body: "View any player's health, shields, inventory, and stats at any point in a match." },
+      {
+        at: 0.5,
+        title: "Click a player",
+        body: "View any player's health, shields, inventory, and stats at any point in a match.",
+      },
       { at: 5, title: "Team views", body: "Get a collective view of a team and all its players." },
-      { at: 8, title: "Navigate within a team", body: "Move from teammate to teammate via the team and player panels." },
+      {
+        at: 8,
+        title: "Navigate within a team",
+        body: "Move from teammate to teammate via the team and player panels.",
+      },
     ],
   },
 ]
 
 // The step playing at `time`: the last one to have begun (the first before any has).
-const stepAt = (steps: Step[], time: number) => Math.max(0, steps.findLastIndex((s) => s.at <= time))
+const stepAt = (steps: Step[], time: number) =>
+  Math.max(
+    0,
+    steps.findLastIndex((s) => s.at <= time),
+  )
 
 // The replay section's walkthrough. On wide screens the videos stay pinned on
 // the left while the two demos' steps scroll past on the right; whichever demo
@@ -58,7 +82,8 @@ export function ReplayDemos({ className }: { className?: string }) {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) setActive(groups.current.indexOf(entry.target as HTMLDivElement))
+          if (entry.isIntersecting)
+            setActive(groups.current.indexOf(entry.target as HTMLDivElement))
         }
       },
       { rootMargin: "-50% 0px -50% 0px" },
@@ -78,7 +103,8 @@ export function ReplayDemos({ className }: { className?: string }) {
   // Play the active demo from the start (or the clicked step) while the
   // section is on screen; pause the other. Data saver keeps the posters.
   useEffect(() => {
-    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+      ?.saveData
     videos.current.forEach((video, i) => {
       if (!video) return
       if (i === active && onScreen && !saveData) {
@@ -86,7 +112,7 @@ export function ReplayDemos({ className }: { className?: string }) {
           video.currentTime = seekTo.current
           seekTo.current = null
         }
-        video.play().catch(() => {})   // blocked autoplay leaves the poster
+        video.play().catch(() => {}) // blocked autoplay leaves the poster
       } else {
         video.pause()
         if (i !== active) video.currentTime = 0
@@ -106,7 +132,8 @@ export function ReplayDemos({ className }: { className?: string }) {
       setStep(i)
       const end = steps[i + 1]?.at ?? (loaded ? video!.duration : Infinity)
       const fill = (time - steps[i].at) / (end - steps[i].at)
-      if (progress.current) progress.current.style.transform = `scaleX(${Math.min(1, Math.max(0, fill))})`
+      if (progress.current)
+        progress.current.style.transform = `scaleX(${Math.min(1, Math.max(0, fill))})`
       frame = requestAnimationFrame(tick)
     })
     return () => cancelAnimationFrame(frame)
@@ -128,7 +155,10 @@ export function ReplayDemos({ className }: { className?: string }) {
   }
 
   return (
-    <div ref={root} className={cn("grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14", className)}>
+    <div
+      ref={root}
+      className={cn("grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-14", className)}
+    >
       {/* The pinned videos, stacked in one cell and centered on the same line;
           the active one fades in. Under the nav on phones, centered on screen
           on wide screens. */}

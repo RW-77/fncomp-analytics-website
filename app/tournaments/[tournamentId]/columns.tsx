@@ -102,9 +102,11 @@ function SortableHeader({
         sorted
           ? "text-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
           : "text-slate-400 hover:text-white",
-        align === "right" ? "ml-auto w-full justify-end text-right" :
-        align === "center" ? "w-full justify-center text-center" :
-        "-ml-2 justify-start text-left"
+        align === "right"
+          ? "ml-auto w-full justify-end text-right"
+          : align === "center"
+            ? "w-full justify-center text-center"
+            : "-ml-2 justify-start text-left",
       )}
     >
       <span>
@@ -162,7 +164,13 @@ export const columns: ColumnDef<PlayerRow>[] = [
   },
   {
     accessorKey: "eliminations",
-    meta: { label: "Elims", group: "Combat", description: "Total eliminations.", icon: Skull, docHref: "/docs/basic-statistics" },
+    meta: {
+      label: "Elims",
+      group: "Combat",
+      description: "Total eliminations.",
+      icon: Skull,
+      docHref: "/docs/basic-statistics",
+    },
     header: ({ column }) => (
       <SortableHeader
         label="Elims"
@@ -179,7 +187,13 @@ export const columns: ColumnDef<PlayerRow>[] = [
   },
   {
     accessorKey: "damageDealt",
-    meta: { label: "DMG Dealt", group: "Damage", description: "Total damage dealt to opponents.", icon: Sword, docHref: "/docs/basic-statistics" },
+    meta: {
+      label: "DMG Dealt",
+      group: "Damage",
+      description: "Total damage dealt to opponents.",
+      icon: Sword,
+      docHref: "/docs/basic-statistics",
+    },
     header: ({ column }) => (
       <SortableHeader
         label="DMG Dealt"
@@ -196,7 +210,13 @@ export const columns: ColumnDef<PlayerRow>[] = [
   },
   {
     accessorKey: "damageReceived",
-    meta: { label: "DMG Received", group: "Damage", description: "Total damage taken.", icon: Shield, docHref: "/docs/basic-statistics" },
+    meta: {
+      label: "DMG Received",
+      group: "Damage",
+      description: "Total damage taken.",
+      icon: Shield,
+      docHref: "/docs/basic-statistics",
+    },
     header: ({ column }) => (
       <SortableHeader
         label="DMG Received"
@@ -213,7 +233,13 @@ export const columns: ColumnDef<PlayerRow>[] = [
   },
   {
     accessorKey: "damageRatio",
-    meta: { label: "DMG Ratio", group: "Damage", description: "Damage dealt divided by damage received.", icon: Scale, docHref: "/docs/basic-statistics" },
+    meta: {
+      label: "DMG Ratio",
+      group: "Damage",
+      description: "Damage dealt divided by damage received.",
+      icon: Scale,
+      docHref: "/docs/basic-statistics",
+    },
     header: ({ column }) => (
       <SortableHeader
         label="DMG Ratio"
@@ -233,7 +259,13 @@ export const columns: ColumnDef<PlayerRow>[] = [
   },
   {
     accessorKey: "shotsTaken",
-    meta: { label: "Shots", group: "Accuracy", description: "Total shots taken.", icon: Crosshair, docHref: "/docs/basic-statistics" },
+    meta: {
+      label: "Shots",
+      group: "Accuracy",
+      description: "Total shots taken.",
+      icon: Crosshair,
+      docHref: "/docs/basic-statistics",
+    },
     header: ({ column }) => (
       <SortableHeader
         label="Shots"
@@ -281,7 +313,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
       description: "Assists onto team eliminations.",
       icon: Users,
       advanced: true,
-      docHref: "/docs/assists"
+      docHref: "/docs/assists",
     },
     header: ({ column }) => (
       <SortableHeader
@@ -353,7 +385,13 @@ export const columns: ColumnDef<PlayerRow>[] = [
   },
   {
     accessorKey: "timeAlive",
-    meta: { label: "Time Alive", group: "Utility", description: "Total time spent alive, summed across matches.", icon: Timer, docHref: "/docs/basic-statistics" },
+    meta: {
+      label: "Time Alive",
+      group: "Utility",
+      description: "Total time spent alive, summed across matches.",
+      icon: Timer,
+      docHref: "/docs/basic-statistics",
+    },
     header: ({ column }) => (
       <SortableHeader
         label="Time Alive"
@@ -370,7 +408,13 @@ export const columns: ColumnDef<PlayerRow>[] = [
   },
   {
     accessorKey: "buildsPlaced",
-    meta: { label: "Builds Placed", group: "Utility", description: "Structures placed.", icon: Hammer, docHref: "/docs/basic-statistics" },
+    meta: {
+      label: "Builds Placed",
+      group: "Utility",
+      description: "Structures placed.",
+      icon: Hammer,
+      docHref: "/docs/basic-statistics",
+    },
     header: ({ column }) => (
       <SortableHeader
         label="Builds Placed"
@@ -387,7 +431,13 @@ export const columns: ColumnDef<PlayerRow>[] = [
   },
   {
     accessorKey: "rebooted",
-    meta: { label: "Rebooted", group: "Utility", description: "Times this player was rebooted back into the match.", icon: RotateCcw, docHref: "/docs/basic-statistics" },
+    meta: {
+      label: "Rebooted",
+      group: "Utility",
+      description: "Times this player was rebooted back into the match.",
+      icon: RotateCcw,
+      docHref: "/docs/basic-statistics",
+    },
     header: ({ column }) => (
       <SortableHeader
         label="Rebooted"
@@ -404,7 +454,13 @@ export const columns: ColumnDef<PlayerRow>[] = [
   },
   {
     accessorKey: "rebootedOthers",
-    meta: { label: "Rebooted Others", group: "Utility", description: "Times this player rebooted a teammate.", icon: HeartPulse, docHref: "/docs/basic-statistics" },
+    meta: {
+      label: "Rebooted Others",
+      group: "Utility",
+      description: "Times this player rebooted a teammate.",
+      icon: HeartPulse,
+      docHref: "/docs/basic-statistics",
+    },
     header: ({ column }) => (
       <SortableHeader
         label="Rebooted Others"
@@ -421,7 +477,13 @@ export const columns: ColumnDef<PlayerRow>[] = [
   },
   {
     accessorKey: "revived",
-    meta: { label: "Revived", group: "Utility", description: "Times this player was revived from a knockdown.", icon: PersonStanding, docHref: "/docs/basic-statistics" },
+    meta: {
+      label: "Revived",
+      group: "Utility",
+      description: "Times this player was revived from a knockdown.",
+      icon: PersonStanding,
+      docHref: "/docs/basic-statistics",
+    },
     header: ({ column }) => (
       <SortableHeader
         label="Revived"
@@ -438,7 +500,13 @@ export const columns: ColumnDef<PlayerRow>[] = [
   },
   {
     accessorKey: "revivedOthers",
-    meta: { label: "Revived Others", group: "Utility", description: "Times this player revived a knocked teammate.", icon: HandHeart, docHref: "/docs/basic-statistics" },
+    meta: {
+      label: "Revived Others",
+      group: "Utility",
+      description: "Times this player revived a knocked teammate.",
+      icon: HandHeart,
+      docHref: "/docs/basic-statistics",
+    },
     header: ({ column }) => (
       <SortableHeader
         label="Revived Others"

@@ -16,16 +16,19 @@ export type FightPlayer = {
 }
 
 export type FightShot = {
-  t: number        // game seconds
-  p: string        // shooter id
+  t: number // game seconds
+  p: string // shooter id
   team: number
-  ax: number; ay: number; ex: number; ey: number   // m from the centroid
-  sg: boolean      // shotgun
+  ax: number
+  ay: number
+  ex: number
+  ey: number // m from the centroid
+  sg: boolean // shotgun
 }
 
 export type FightData = {
   matchId: string
-  window: [number, number]     // game seconds covered by the samples
+  window: [number, number] // game seconds covered by the samples
   sampleHz: number
   players: FightPlayer[]
   shots: FightShot[]
@@ -39,9 +42,13 @@ export type FightData = {
 }
 
 export type PlayerState = {
-  x: number; y: number; yaw: number
-  hp: number; shield: number
-  alive: boolean; knocked: boolean
+  x: number
+  y: number
+  yaw: number
+  hp: number
+  shield: number
+  alive: boolean
+  knocked: boolean
 }
 
 // A player at game time t, between the two nearest samples (null outside
@@ -53,12 +60,13 @@ export function playerAt(data: FightData, p: FightPlayer, t: number): PlayerStat
   const a = p.s[i]
   const b = p.s[i + 1]
   const k = f - i
-  const turn = ((((b[2] - a[2]) % 360) + 540) % 360) - 180   // the short way round
+  const turn = ((((b[2] - a[2]) % 360) + 540) % 360) - 180 // the short way round
   return {
     x: a[0] + (b[0] - a[0]) * k,
     y: a[1] + (b[1] - a[1]) * k,
     yaw: a[2] + turn * k,
-    hp: a[3], shield: a[4],
+    hp: a[3],
+    shield: a[4],
     alive: a[5] === 1,
     knocked: a[6] === 1,
   }
@@ -82,12 +90,17 @@ export function compress(x: number, y: number): [number, number] {
 // the animation shows a fight forming when the real algorithm would see it.
 // ---------------------------------------------------------------------------
 
-const D0_M = 25          // a record's distance falloff is 1/2 at this range
+const D0_M = 25 // a record's distance falloff is 1/2 at this range
 const FALLOFF_P = 3
-export const TAU_S = 5   // evidence fades by e every TAU_S seconds
-const START_THETA = 0.1  // both teams fired at each other enough
-const JOIN_THETA = 1.2   // a third team's exchange is strong enough to join
-const KIND_WEIGHT: Record<InteractionRecord["kind"], number> = { shot_attempt: 0.25, hit: 3, knock: 10, elim: 20 }
+export const TAU_S = 5 // evidence fades by e every TAU_S seconds
+const START_THETA = 0.1 // both teams fired at each other enough
+const JOIN_THETA = 1.2 // a third team's exchange is strong enough to join
+const KIND_WEIGHT: Record<InteractionRecord["kind"], number> = {
+  shot_attempt: 0.25,
+  hit: 3,
+  knock: 10,
+  elim: 20,
+}
 
 // What one record adds: its kind's weight times the distance falloff.
 export function recordWeight(r: InteractionRecord): number {
@@ -98,7 +111,9 @@ export function recordWeight(r: InteractionRecord): number {
 // When each team pair's exchange first qualifies: `start` when both
 // directions (plus knocks and elims) reach START_THETA, `join` when both
 // directions summed reach JOIN_THETA. Mirrors _Exchange.score.
-export function exchangeMoments(records: InteractionRecord[]): Map<string, { start: number | null; join: number | null }> {
+export function exchangeMoments(
+  records: InteractionRecord[],
+): Map<string, { start: number | null; join: number | null }> {
   const pairs = new Map<string, InteractionRecord[]>()
   for (const r of records) {
     const key = [r.actor_team, r.recipient_team].sort((a, b) => a - b).join("-")
@@ -107,11 +122,17 @@ export function exchangeMoments(records: InteractionRecord[]): Map<string, { sta
   const out = new Map<string, { start: number | null; join: number | null }>()
   for (const [key, rs] of pairs) {
     const a = Number(key.split("-")[0])
-    let aOnB = 0, bOnA = 0, decisive = 0, prev = rs[0].t_s
-    let start: number | null = null, join: number | null = null
+    let aOnB = 0,
+      bOnA = 0,
+      decisive = 0,
+      prev = rs[0].t_s
+    let start: number | null = null,
+      join: number | null = null
     for (const r of rs) {
       const fade = Math.exp(-(r.t_s - prev) / TAU_S)
-      aOnB *= fade; bOnA *= fade; decisive *= fade
+      aOnB *= fade
+      bOnA *= fade
+      decisive *= fade
       prev = r.t_s
       const w = recordWeight(r)
       if (r.kind === "knock" || r.kind === "elim") decisive += w
@@ -127,9 +148,17 @@ export function exchangeMoments(records: InteractionRecord[]): Map<string, { sta
 
 // The card's team order (best outcome first), so the animation colors each
 // team like the card's dots do.
-const OUTCOME_ORDER: Record<Outcome, number> = { won: 0, favorable: 1, stalemate: 2, unfavorable: 3, lost: 4 }
+const OUTCOME_ORDER: Record<Outcome, number> = {
+  won: 0,
+  favorable: 1,
+  stalemate: 2,
+  unfavorable: 3,
+  lost: 4,
+}
 export function teamsByOutcome(fight: Engagement): number[] {
-  return [...fight.outcomes].sort((a, b) => OUTCOME_ORDER[a.label] - OUTCOME_ORDER[b.label]).map((o) => o.team_id)
+  return [...fight.outcomes]
+    .sort((a, b) => OUTCOME_ORDER[a.label] - OUTCOME_ORDER[b.label])
+    .map((o) => o.team_id)
 }
 
 // How long the grouping takes to show once the algorithm takes a team in:
@@ -146,7 +175,8 @@ export function fightTimes(data: FightData) {
   const joiners = fight.teams.filter((t) => !coreTeams.includes(t))
   const fighters = new Set(fight.participants.map((p) => p.player_id))
   const moments = exchangeMoments(fight.records)
-  const detected = moments.get([...coreTeams].sort((a, b) => a - b).join("-"))?.start ?? fight.start_s
+  const detected =
+    moments.get([...coreTeams].sort((a, b) => a - b).join("-"))?.start ?? fight.start_s
   return { fight, coreTeams, entry, joiners, fighters, detected }
 }
 

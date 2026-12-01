@@ -28,7 +28,10 @@ export function TournamentGrid({ tournaments }: { tournaments: TournamentGridIte
   return (
     <>
       <div className="relative mb-6 w-full max-w-sm">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" aria-hidden />
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500"
+          aria-hidden
+        />
         <Input
           type="search"
           value={query}
@@ -94,13 +97,21 @@ export function TournamentGrid({ tournaments }: { tournaments: TournamentGridIte
 
                     <div className="flex items-end justify-between gap-4 border-t border-white/10 pt-3">
                       <div className="min-w-0 space-y-1">
-                        <div className="text-[10px] uppercase tracking-[0.18em] text-slate-500">Date range</div>
-                        <div className="text-xs font-medium leading-5 text-slate-200">{tournament.dateRange}</div>
+                        <div className="text-[10px] uppercase tracking-[0.18em] text-slate-500">
+                          Date range
+                        </div>
+                        <div className="text-xs font-medium leading-5 text-slate-200">
+                          {tournament.dateRange}
+                        </div>
                       </div>
 
                       <div className="shrink-0 text-right">
-                        <div className="text-[10px] uppercase tracking-[0.18em] text-slate-500">Matches</div>
-                        <div className="mt-1 text-sm font-semibold text-white tabular-nums">{tournament.totalMatches}</div>
+                        <div className="text-[10px] uppercase tracking-[0.18em] text-slate-500">
+                          Matches
+                        </div>
+                        <div className="mt-1 text-sm font-semibold text-white tabular-nums">
+                          {tournament.totalMatches}
+                        </div>
                       </div>
                     </div>
                   </div>

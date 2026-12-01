@@ -10,11 +10,11 @@
 // at import time, so nothing here may import from it except types).
 // ---------------------------------------------------------------------------
 
-import type { MatchMetadata } from '@/lib/replay/types'
+import type { MatchMetadata } from "@/lib/replay/types"
 
-export type InteractionKind = 'shot_attempt' | 'hit' | 'knock' | 'elim'
+export type InteractionKind = "shot_attempt" | "hit" | "knock" | "elim"
 
-export type Outcome = 'won' | 'lost' | 'favorable' | 'unfavorable' | 'stalemate'
+export type Outcome = "won" | "lost" | "favorable" | "unfavorable" | "stalemate"
 
 // Which evaluator rule decided a team's outcome:
 //   wiped         -> lost: every participant on the team was eliminated
@@ -22,20 +22,24 @@ export type Outcome = 'won' | 'lost' | 'favorable' | 'unfavorable' | 'stalemate'
 //   net_elims     -> won/lost: more (or fewer) elims dealt than taken
 //   damage_ratio  -> favorable/unfavorable: elims even, decided by damage ratio
 //   even          -> stalemate: elims even, damage within the ratio threshold
-export type OutcomeReason = 'wiped' | 'last_standing' | 'net_elims' | 'damage_ratio' | 'even'
+export type OutcomeReason = "wiped" | "last_standing" | "net_elims" | "damage_ratio" | "even"
 
 // One cross-team combat action that belongs to the engagement.
 // Positions are WORLD coords (cm): a* = actor, r* = recipient.
 export type InteractionRecord = {
-  ts: number                // raw µs since epoch
-  t_s: number               // seconds since bus launch (replay time)
+  ts: number // raw µs since epoch
+  t_s: number // seconds since bus launch (replay time)
   kind: InteractionKind
   actor_id: string
   recipient_id: string
   actor_team: number
   recipient_team: number
-  ax: number; ay: number; az: number
-  rx: number; ry: number; rz: number
+  ax: number
+  ay: number
+  az: number
+  rx: number
+  ry: number
+  rz: number
   weapon_id: string | null
   damage: number
 }
@@ -87,27 +91,27 @@ export type EngagementPhase = {
 // One engagement with its evaluation — everything the list, the details panel
 // and the map need.
 export type Engagement = {
-  id: number                          // chronological index within the match
+  id: number // chronological index within the match
   match_id: string
   start_s: number
   end_s: number
-  teams: number[]                     // core teams
+  teams: number[] // core teams
   participants: EngagementParticipant[]
-  centroid: [number, number, number]  // world coords
-  activity_index: number              // summed distance-weighted evidence
-  zone: number | null                 // zone at the first record
-  records: InteractionRecord[]        // between core teams, time-ordered
+  centroid: [number, number, number] // world coords
+  activity_index: number // summed distance-weighted evidence
+  zone: number | null // zone at the first record
+  records: InteractionRecord[] // between core teams, time-ordered
   // Records between a core team and a team shooting in from outside the
   // fight. That team is not a participant and is not graded.
   periphery: InteractionRecord[]
-  outcomes: TeamOutcome[]             // whole engagement
-  players: PlayerOutcome[]            // whole engagement
-  phases: EngagementPhase[]           // in time order; one phase without a third party
+  outcomes: TeamOutcome[] // whole engagement
+  players: PlayerOutcome[] // whole engagement
+  phases: EngagementPhase[] // in time order; one phase without a third party
 }
 
 // One match's engagements file (served by /api/replay/[matchId]/engagements).
 export type MatchEngagements = {
-  schema_version?: number              // file shape; absent in files written before it existed
+  schema_version?: number // file shape; absent in files written before it existed
   match_id: string
   params: {
     d0_cm: number
@@ -127,13 +131,23 @@ export type MatchEngagements = {
 
 // Event types the left panel filters by. For now every event is an engagement,
 // split into early and mid game; more types (rotations, ...) come later.
-export type EventType = 'early_fight' | 'mid_fight'
+export type EventType = "early_fight" | "mid_fight"
 
 // label: the filter's checklist; singular: a list row's type; title: the
 // details panel's heading.
 export const EVENT_TYPES: { id: EventType; label: string; singular: string; title: string }[] = [
-  { id: 'early_fight', label: 'Early game fights', singular: 'Early game fight', title: 'Early Game Fight' },
-  { id: 'mid_fight', label: 'Mid game fights', singular: 'Mid game fight', title: 'Mid Game Fight' },
+  {
+    id: "early_fight",
+    label: "Early game fights",
+    singular: "Early game fight",
+    title: "Early Game Fight",
+  },
+  {
+    id: "mid_fight",
+    label: "Mid game fights",
+    singular: "Mid game fight",
+    title: "Mid Game Fight",
+  },
 ]
 
 // Fights up to and including this zone are early game. Placeholder: the split
@@ -141,17 +155,19 @@ export const EVENT_TYPES: { id: EventType; label: string; singular: string; titl
 const EARLY_GAME_LAST_ZONE = 2
 
 export function engagementType(engagement: Engagement): EventType {
-  return engagement.zone !== null && engagement.zone <= EARLY_GAME_LAST_ZONE ? 'early_fight' : 'mid_fight'
+  return engagement.zone !== null && engagement.zone <= EARLY_GAME_LAST_ZONE
+    ? "early_fight"
+    : "mid_fight"
 }
 
 // Outcome colors for drawing (the map canvas, inline styles): the same hues
 // as OUTCOME_COLORS' Tailwind classes in components/replay/outcome-chip.tsx.
 export const OUTCOME_HEX: Record<Outcome, string> = {
-  won: '#4ade80',
-  favorable: '#2dd4bf',
-  stalemate: '#94a3b8',
-  unfavorable: '#fb923c',
-  lost: '#f87171',
+  won: "#4ade80",
+  favorable: "#2dd4bf",
+  stalemate: "#94a3b8",
+  unfavorable: "#fb923c",
+  lost: "#f87171",
 }
 
 // An engagement with its number in the viewed team's list: the number its row
@@ -165,13 +181,13 @@ export type NumberedEngagement = {
 // (and as a mark on the scrubber, when viewing as a team).
 export type EngagementOverlay = {
   id: number
-  number: number                       // drawn in the badge; same as the list's number
-  centroid: [number, number, number]  // world coords, projected like the storm
-  startS: number                       // for seek()
+  number: number // drawn in the badge; same as the list's number
+  centroid: [number, number, number] // world coords, projected like the storm
+  startS: number // for seek()
   endS: number
   teamCount: number
-  activity: number                     // activity_index
-  outcome: Outcome | null              // the viewed team's outcome; null when viewing all teams
+  activity: number // activity_index
+  outcome: Outcome | null // the viewed team's outcome; null when viewing all teams
 }
 
 export function toOverlay(
@@ -224,24 +240,25 @@ export function buildTeamRosters(metadata: MatchMetadata): Record<number, string
 export function buildTeamLabels(metadata: MatchMetadata): Record<number, string> {
   const labels: Record<number, string> = {}
   for (const [team, names] of Object.entries(buildTeamRosters(metadata))) {
-    labels[Number(team)] = names.join(' + ')
+    labels[Number(team)] = names.join(" + ")
   }
   return labels
 }
 
 // Every per-match lookup the panels need, built once from the metadata.
 export type MatchRoster = {
-  teamMembers: Record<number, string[]>     // team id -> player ids
-  teamRosters: Record<number, string[]>     // team id -> player names
-  teamLabels: Record<number, string>        // team id -> "player + player"
-  playerNames: Record<string, string>       // player id -> name
-  teamOfPlayer: Record<string, number>      // player id -> team id
+  teamMembers: Record<number, string[]> // team id -> player ids
+  teamRosters: Record<number, string[]> // team id -> player names
+  teamLabels: Record<number, string> // team id -> "player + player"
+  playerNames: Record<string, string> // player id -> name
+  teamOfPlayer: Record<string, number> // player id -> team id
 }
 
 export function buildMatchRoster(metadata: MatchMetadata): MatchRoster {
   const teamMembers = buildTeamMembers(metadata)
   const teamOfPlayer: Record<string, number> = {}
-  for (const [team, ids] of Object.entries(teamMembers)) for (const id of ids) teamOfPlayer[id] = Number(team)
+  for (const [team, ids] of Object.entries(teamMembers))
+    for (const id of ids) teamOfPlayer[id] = Number(team)
   return {
     teamMembers,
     teamRosters: buildTeamRosters(metadata),

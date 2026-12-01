@@ -28,11 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card"
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
 import { cn } from "@/lib/utils"
 
 type DataTableRowProps<TData> = {
@@ -55,7 +51,13 @@ type DataTableRowProps<TData> = {
 // its flash.
 export type CellFlash = { version: number; cells: ReadonlySet<string> }
 
-function DataTableRowImpl<TData>({ row, isSelected, onRowClick, staleColumns, flash }: DataTableRowProps<TData>) {
+function DataTableRowImpl<TData>({
+  row,
+  isSelected,
+  onRowClick,
+  staleColumns,
+  flash,
+}: DataTableRowProps<TData>) {
   return (
     <TableRow
       data-state={row.getIsSelected() && "selected"}
@@ -63,7 +65,7 @@ function DataTableRowImpl<TData>({ row, isSelected, onRowClick, staleColumns, fl
       className={cn(
         "border-white/[0.05] hover:bg-white/[0.03]",
         onRowClick && "cursor-pointer",
-        isSelected && "bg-[var(--accent-gold)]/[0.10] hover:bg-[var(--accent-gold)]/[0.14]"
+        isSelected && "bg-[var(--accent-gold)]/[0.10] hover:bg-[var(--accent-gold)]/[0.14]",
       )}
     >
       {row.getVisibleCells().map((cell) => {
@@ -75,7 +77,7 @@ function DataTableRowImpl<TData>({ row, isSelected, onRowClick, staleColumns, fl
             className={cn(
               "truncate px-2 py-2.5 text-sm text-slate-300 transition-opacity duration-200 first:pl-4 last:pr-4",
               staleColumns?.has(cell.column.id) && "opacity-45",
-              flashed && "stat-flash"
+              flashed && "stat-flash",
             )}
           >
             {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -101,7 +103,7 @@ const DataTableRow = React.memo(
     prev.columnSig === next.columnSig &&
     prev.onRowClick === next.onRowClick &&
     prev.staleColumns === next.staleColumns &&
-    prev.flash === next.flash
+    prev.flash === next.flash,
 ) as typeof DataTableRowImpl
 
 interface DataTableProps<TData, TValue> {
@@ -183,7 +185,7 @@ export function DataTable<TData, TValue>({
     <div
       className={cn(
         "overflow-hidden rounded-md bg-[var(--panel)]",
-        fillHeight && "lg:flex lg:h-full lg:min-h-0 lg:flex-col"
+        fillHeight && "lg:flex lg:h-full lg:min-h-0 lg:flex-col",
       )}
     >
       <div className="flex flex-col gap-3 border-b border-white/[0.06] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
@@ -206,7 +208,9 @@ export function DataTable<TData, TValue>({
           <Input
             placeholder={searchPlaceholder}
             value={(table.getColumn(searchColumnId)?.getFilterValue() as string) ?? ""}
-            onChange={(event) => table.getColumn(searchColumnId)?.setFilterValue(event.target.value)}
+            onChange={(event) =>
+              table.getColumn(searchColumnId)?.setFilterValue(event.target.value)
+            }
             className="h-9 max-w-md border-white/[0.08] bg-[var(--panel-raised)] text-slate-100 placeholder:text-slate-500 shadow-none focus-visible:border-sky-400/30 focus-visible:ring-sky-400/15"
           />
         </div>
@@ -219,7 +223,7 @@ export function DataTable<TData, TValue>({
         className={cn("table-fixed", fullWidth ? "w-full" : "w-auto")}
         containerClassName={cn(
           "max-h-[72vh] overflow-y-auto",
-          fillHeight && "lg:max-h-none lg:min-h-0 lg:flex-1"
+          fillHeight && "lg:max-h-none lg:min-h-0 lg:flex-1",
         )}
       >
         <TableHeader>
@@ -286,7 +290,10 @@ export function DataTable<TData, TValue>({
                       headerEl
                     )}
                     {staleColumns?.has(header.column.id) && (
-                      <span aria-hidden className="pointer-events-none absolute inset-x-2 bottom-0 h-0.5 overflow-hidden">
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute inset-x-2 bottom-0 h-0.5 overflow-hidden"
+                      >
                         <span className="stat-loading-bar absolute inset-y-0 w-2/5 rounded-full bg-[var(--accent-gold)]" />
                       </span>
                     )}
@@ -299,17 +306,19 @@ export function DataTable<TData, TValue>({
 
         <TableBody>
           {table.getRowModel().rows?.length ? (
-            table.getRowModel().rows.map((row) => (
-              <DataTableRow
-                key={row.id}
-                row={row}
-                isSelected={selectedRowId !== undefined && row.id === selectedRowId}
-                columnSig={columnSig}
-                onRowClick={onRowClick}
-                staleColumns={staleColumns}
-                flash={flash}
-              />
-            ))
+            table
+              .getRowModel()
+              .rows.map((row) => (
+                <DataTableRow
+                  key={row.id}
+                  row={row}
+                  isSelected={selectedRowId !== undefined && row.id === selectedRowId}
+                  columnSig={columnSig}
+                  onRowClick={onRowClick}
+                  staleColumns={staleColumns}
+                  flash={flash}
+                />
+              ))
           ) : (
             <TableRow className="border-white/[0.05] hover:bg-transparent">
               <TableCell

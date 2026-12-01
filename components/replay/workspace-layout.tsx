@@ -1,7 +1,7 @@
-import type { ReactNode, Ref } from 'react'
-import { CenteredStatus, Skeleton } from '@/components/replay/load-state'
-import { panelFont } from '@/components/replay/panel-font'
-import { cn } from '@/lib/utils'
+import type { ReactNode, Ref } from "react"
+import { CenteredStatus, Skeleton } from "@/components/replay/load-state"
+import { panelFont } from "@/components/replay/panel-font"
+import { cn } from "@/lib/utils"
 
 // ---------------------------------------------------------------------------
 // The match page's layout, shared by the page and its loading skeleton so
@@ -29,22 +29,25 @@ export function WorkspaceLayout({
   top: ReactNode
   events: ReactNode
   stage: ReactNode
-  details: ReactNode | null    // null = the panel is closed
+  details: ReactNode | null // null = the panel is closed
   stageRef?: Ref<HTMLElement>
 }) {
-  const side = cn('bg-[var(--panel)] font-medium lg:border-r lg:border-white/[0.06]', panelFont.className)
+  const side = cn(
+    "bg-[var(--panel)] font-medium lg:border-r lg:border-white/[0.06]",
+    panelFont.className,
+  )
   return (
     <div
       className={cn(
         "grid min-h-[calc(100dvh-3.5rem)] grid-cols-1 bg-[var(--app-bg)] text-slate-200 [grid-template-areas:'top'_'stage'_'details'_'events']",
         "lg:h-[calc(100dvh-3.5rem)] lg:min-h-0 lg:grid-rows-[auto_minmax(0,1fr)] lg:[grid-template-areas:'top_stage_details'_'events_stage_details']",
         details
-          ? 'lg:grid-cols-[clamp(240px,17vw,264px)_minmax(0,1fr)_clamp(320px,23vw,376px)]'
-          : 'lg:grid-cols-[clamp(240px,17vw,264px)_minmax(0,1fr)_clamp(0px,calc((100vw_-_1440px)_/_3),160px)]',
+          ? "lg:grid-cols-[clamp(240px,17vw,264px)_minmax(0,1fr)_clamp(320px,23vw,376px)]"
+          : "lg:grid-cols-[clamp(240px,17vw,264px)_minmax(0,1fr)_clamp(0px,calc((100vw_-_1440px)_/_3),160px)]",
       )}
     >
-      <div className={cn('[grid-area:top]', side)}>{top}</div>
-      <div className={cn('flex flex-col [grid-area:events] lg:min-h-0', side)}>{events}</div>
+      <div className={cn("[grid-area:top]", side)}>{top}</div>
+      <div className={cn("flex flex-col [grid-area:events] lg:min-h-0", side)}>{events}</div>
       {/* scroll-mt: the site nav is sticky, so a scrolled-to replay lands below it */}
       <main
         ref={stageRef}

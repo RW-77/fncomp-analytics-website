@@ -1,27 +1,32 @@
-import 'server-only'
+import "server-only"
 
-import { prisma } from '@/lib/prisma'
-import type { ZonePhase } from '@/lib/replay/engine'
-import { getMapAssets, getMatchMetadata, getMatchZones, type MapAssets } from '@/lib/replay/match-data'
-import { getMatchNumbers } from '@/lib/stats'
+import { prisma } from "@/lib/prisma"
+import type { ZonePhase } from "@/lib/replay/engine"
+import {
+  getMapAssets,
+  getMatchMetadata,
+  getMatchZones,
+  type MapAssets,
+} from "@/lib/replay/match-data"
+import { getMatchNumbers } from "@/lib/stats"
 
 // What a match card shows: when the game was, how its storm closed, and who
 // won. The number is the match page's (see getMatchNumbers).
 export type MatchCard = {
   matchId: string
   number: number | null
-  startTime: string | null       // ISO
+  startTime: string | null // ISO
   playerCount: number | null
   durationS: number | null
   elims: number
-  winner: string[] | null        // the winning team's player names; null when not on the leaderboard
-  zones: ZonePhase[]             // empty when the match has none
-  mapKey: string | null          // into MatchCardsData.maps; null when the build is unknown
+  winner: string[] | null // the winning team's player names; null when not on the leaderboard
+  zones: ZonePhase[] // empty when the match has none
+  mapKey: string | null // into MatchCardsData.maps; null when the build is unknown
 }
 
 export type MatchCardsData = {
   cards: MatchCard[]
-  maps: Record<string, MapAssets>  // one per build and mode: every card of a build shares one image
+  maps: Record<string, MapAssets> // one per build and mode: every card of a build shares one image
 }
 
 // The cards for some of a tournament's event windows (one region's, for a
@@ -46,7 +51,7 @@ export async function getMatchCards({
       build_minor: true,
       mode_id: true,
     },
-    orderBy: { start_time: 'asc' },
+    orderBy: { start_time: "asc" },
   })
   const ids = matches.map((m) => m.match_id)
 
@@ -56,14 +61,20 @@ export async function getMatchCards({
       where: { session_id: { in: matches.map((m) => m.session_id) }, placement: 1 },
       select: { session_id: true, team_id: true },
     }),
-    prisma.elimination_events.groupBy({ by: ['match_id'], where: { match_id: { in: ids } }, _count: { _all: true } }),
+    prisma.elimination_events.groupBy({
+      by: ["match_id"],
+      where: { match_id: { in: ids } },
+      _count: { _all: true },
+    }),
     Promise.all(ids.map((id) => Promise.all([getMatchMetadata(id), getMatchZones(id)]))),
   ])
-  const winnerBySession = new Map(winners.map((w) => [w.session_id, w.team_id.split(':')]))
+  const winnerBySession = new Map(winners.map((w) => [w.session_id, w.team_id.split(":")]))
   const elimsByMatch = new Map(elims.map((e) => [e.match_id, e._count._all]))
 
   const mapKeyOf = (m: (typeof matches)[number]) =>
-    m.build_major === null || m.build_minor === null ? null : `${m.build_major}.${m.build_minor}/${m.mode_id ?? 'br'}`
+    m.build_major === null || m.build_minor === null
+      ? null
+      : `${m.build_major}.${m.build_minor}/${m.mode_id ?? "br"}`
   const maps: Record<string, MapAssets> = {}
   await Promise.all(
     [...new Map(matches.map((m) => [mapKeyOf(m), m])).entries()].map(async ([key, m]) => {
@@ -84,7 +95,9 @@ export async function getMatchCards({
       playerCount: m.player_count,
       durationS: metadata?.duration_seconds ?? null,
       elims: elimsByMatch.get(m.match_id) ?? 0,
-      winner: winnerIds ? winnerIds.map((id) => metadata?.id_to_username?.[id] ?? id.slice(0, 8)) : null,
+      winner: winnerIds
+        ? winnerIds.map((id) => metadata?.id_to_username?.[id] ?? id.slice(0, 8))
+        : null,
       zones: zones ?? [],
       mapKey: key !== null && maps[key] ? key : null,
     }

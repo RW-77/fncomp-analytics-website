@@ -1,9 +1,9 @@
-import type { ZonePhase } from '@/lib/replay/engine'
+import type { ZonePhase } from "@/lib/replay/engine"
 import {
   getReplayWorldScale,
   projectReplayWorldToMapImage,
   type ReplayMapDefinition,
-} from '@/lib/replay/map-projection'
+} from "@/lib/replay/map-projection"
 
 // The SVG's map units: the map image spans 0..SIZE on both axes.
 const SIZE = 1000
@@ -26,7 +26,13 @@ export function MatchMapThumb({
   const circles = zones
     .filter((z) => z.nextR > 0)
     .map((z) => {
-      const p = projectReplayWorldToMapImage({ x: z.nextCX, y: z.nextCY, imageWidth: SIZE, imageHeight: SIZE, mapDefinition: definition })
+      const p = projectReplayWorldToMapImage({
+        x: z.nextCX,
+        y: z.nextCY,
+        imageWidth: SIZE,
+        imageHeight: SIZE,
+        mapDefinition: definition,
+      })
       return { cx: p.x + SIZE / 2, cy: p.y + SIZE / 2, r: z.nextR * scale }
     })
   const last = circles.at(-1)
@@ -35,7 +41,9 @@ export function MatchMapThumb({
   // when the match has no storm data.
   let viewBox = `0 0 ${SIZE} ${SIZE}`
   if (last) {
-    const half = Math.max(...circles.slice(-5).map((c) => Math.hypot(c.cx - last.cx, c.cy - last.cy) + c.r)) * 1.15
+    const half =
+      Math.max(...circles.slice(-5).map((c) => Math.hypot(c.cx - last.cx, c.cy - last.cy) + c.r)) *
+      1.15
     viewBox = `${last.cx - half} ${last.cy - half} ${half * 2} ${half * 2}`
   }
 
@@ -55,7 +63,7 @@ export function MatchMapThumb({
           cx={c.cx}
           cy={c.cy}
           r={c.r}
-          fill={i === circles.length - 1 ? 'rgb(255 255 255 / 0.25)' : 'none'}
+          fill={i === circles.length - 1 ? "rgb(255 255 255 / 0.25)" : "none"}
           stroke="white"
           strokeOpacity={0.35 + (0.65 * (i + 1)) / circles.length}
           strokeWidth={i === circles.length - 1 ? 2 : 1.25}

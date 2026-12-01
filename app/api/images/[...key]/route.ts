@@ -11,7 +11,8 @@ import { getImageObject } from "@/lib/replay/match-data"
 // day in the browser. Event images are named per event and never change.
 // Cosmetic and item icons are re-downloaded by the ETL only rarely.
 function cacheControl(key: string): string {
-  if (key.startsWith("maps/")) return "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400"
+  if (key.startsWith("maps/"))
+    return "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400"
   if (key.startsWith("assets/event-images/")) return "public, max-age=31536000, immutable"
   return "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=86400"
 }

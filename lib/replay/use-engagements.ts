@@ -1,11 +1,11 @@
-'use client'
+"use client"
 
 // ---------------------------------------------------------------------------
 // React hooks for a match's engagements: loading the file, and deriving what
 // the event list and the map show from it.
 // ---------------------------------------------------------------------------
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from "react"
 import {
   EVENT_TYPES,
   engagementType,
@@ -14,14 +14,17 @@ import {
   type EventType,
   type MatchEngagements,
   type MatchRoster,
-} from '@/lib/replay/engagements'
-import type { Loadable } from '@/lib/replay/use-replay'
+} from "@/lib/replay/engagements"
+import type { Loadable } from "@/lib/replay/use-replay"
 
 // The match's engagements file. 'missing' means the pipeline hasn't processed
 // the match for engagements yet. The request is cancelled on unmount, so a
 // late response can't land in a page that has moved on.
-export function useMatchEngagements(matchId: string): { engagements: Loadable<Engagement[]>; retry: () => void } {
-  const [engagements, setEngagements] = useState<Loadable<Engagement[]>>({ status: 'loading' })
+export function useMatchEngagements(matchId: string): {
+  engagements: Loadable<Engagement[]>
+  retry: () => void
+} {
+  const [engagements, setEngagements] = useState<Loadable<Engagement[]>>({ status: "loading" })
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -31,18 +34,18 @@ export function useMatchEngagements(matchId: string): { engagements: Loadable<En
     }
     fetch(`/api/replay/${encodeURIComponent(matchId)}/engagements`, { signal: controller.signal })
       .then(async (res) => {
-        if (res.status === 404) return settle({ status: 'missing' })
+        if (res.status === 404) return settle({ status: "missing" })
         if (!res.ok) throw new Error(`engagements: HTTP ${res.status}`)
         const data = (await res.json()) as Partial<MatchEngagements> | null
-        if (!Array.isArray(data?.engagements)) throw new Error('engagements: malformed')
-        settle({ status: 'ready', data: data.engagements })
+        if (!Array.isArray(data?.engagements)) throw new Error("engagements: malformed")
+        settle({ status: "ready", data: data.engagements })
       })
-      .catch(() => settle({ status: 'error' }))
+      .catch(() => settle({ status: "error" }))
     return () => controller.abort()
   }, [matchId, attempt])
 
   const retry = useCallback(() => {
-    setEngagements({ status: 'loading' })
+    setEngagements({ status: "loading" })
     setAttempt((a) => a + 1)
   }, [])
 
@@ -51,9 +54,9 @@ export function useMatchEngagements(matchId: string): { engagements: Loadable<En
 
 export type TeamOption = {
   id: number
-  label: string            // "player + player"
+  label: string // "player + player"
   engagementCount: number
-  placement?: number       // where the team finished, from the leaderboard
+  placement?: number // where the team finished, from the leaderboard
 }
 
 // What the left panel and the map show, from every engagement in the match,

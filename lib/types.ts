@@ -1,20 +1,20 @@
 export interface StatFilters {
-  selectedMatches: string[],
-  weaponTypes: string[],
-  timeRange: [number, number],
-  distanceRange: [number, number],
-} 
+  selectedMatches: string[]
+  weaponTypes: string[]
+  timeRange: [number, number]
+  distanceRange: [number, number]
+}
 
 /**
  * Filter capabilities for different stat types.
  * Each stat type can specify which filters it supports.
  */
 export interface FilterCapabilities {
-  supportsMatches: boolean;
-  supportsWeaponTypes: boolean;
-  supportsTimeRange: boolean;
-  supportsDistanceRange: boolean;
-} 
+  supportsMatches: boolean
+  supportsWeaponTypes: boolean
+  supportsTimeRange: boolean
+  supportsDistanceRange: boolean
+}
 
 // One row of the players table (app/tournaments/[tournamentId]/columns.tsx),
 // as computeFilteredStats builds it.
@@ -75,16 +75,16 @@ export type SerializedEventWindow = {
 // steps since the game began, and distance in 5 m steps, capped at 60 (300 m).
 export type StatsDemoPlayer = {
   name: string
-  elims: number[]          // flat [when, distance, when, distance, ...]
-  knocks: number[]         // same as elims
-  damage: number[]         // flat [when, distance, amount, ...], summed per step pair
-  contribution: number[]   // flat [when, amount, ...], summed per step. Damage on
-                           // players then eliminated; it has no distance, as on the players tab
+  elims: number[] // flat [when, distance, when, distance, ...]
+  knocks: number[] // same as elims
+  damage: number[] // flat [when, distance, amount, ...], summed per step pair
+  contribution: number[] // flat [when, amount, ...], summed per step. Damage on
+  // players then eliminated; it has no distance, as on the players tab
 }
 
 export type StatsDemo = {
   title: string
-  href: string        // the tournament's players tab, all days
+  href: string // the tournament's players tab, all days
   games: number
   players: StatsDemoPlayer[]
 }

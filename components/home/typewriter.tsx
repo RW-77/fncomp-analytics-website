@@ -4,10 +4,10 @@ import { useEffect, useState, useSyncExternalStore } from "react"
 
 import { cn } from "@/lib/utils"
 
-const TYPE_MS = 75     // per character typed
-const DELETE_MS = 40   // per character deleted
-const HOLD_MS = 1900   // a finished word stays this long
-const GAP_MS = 350     // pause on the empty word before typing the next
+const TYPE_MS = 75 // per character typed
+const DELETE_MS = 40 // per character deleted
+const HOLD_MS = 1900 // a finished word stays this long
+const GAP_MS = 350 // pause on the empty word before typing the next
 
 type Phase = "hold" | "delete" | "type"
 

@@ -8,10 +8,7 @@ import { getMatchEngagements } from "@/lib/replay/match-data"
 
 // The match's engagements file, as the ETL wrote it. 404 until the match has
 // been processed for engagements.
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ matchId: string }> }
-) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ matchId: string }> }) {
   const { matchId } = await params
   try {
     const engagements = await getMatchEngagements(matchId)
