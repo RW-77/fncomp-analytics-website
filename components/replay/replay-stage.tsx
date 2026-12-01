@@ -1,11 +1,11 @@
-'use client'
+"use client"
 
-import { useEffect, useRef, useState } from 'react'
-import ReplayClient from '@/app/replay/replay-client'
-import type { ReplayEngine } from '@/lib/replay/engine'
-import type { EngagementOverlay } from '@/lib/replay/engagements'
-import type { ReplayMapDefinition } from '@/lib/replay/map-projection'
-import { CenteredStatus } from '@/components/replay/load-state'
+import { useEffect, useRef, useState } from "react"
+import ReplayClient from "@/app/replay/replay-client"
+import type { ReplayEngine } from "@/lib/replay/engine"
+import type { EngagementOverlay } from "@/lib/replay/engagements"
+import type { ReplayMapDefinition } from "@/lib/replay/map-projection"
+import { CenteredStatus } from "@/components/replay/load-state"
 
 // The replay area: measures its box and gives the replay that size (the
 // canvas needs pixel dimensions). Says so when the match has no map.
@@ -45,7 +45,9 @@ export function ReplayStage({
   return (
     <div ref={ref} className="size-full overflow-hidden bg-[var(--panel)]">
       {!mapDefinition || !mapImageUrl ? (
-        <CenteredStatus>This match&apos;s map isn&apos;t available, so its replay can&apos;t be shown.</CenteredStatus>
+        <CenteredStatus>
+          This match&apos;s map isn&apos;t available, so its replay can&apos;t be shown.
+        </CenteredStatus>
       ) : size.width > 0 && size.height > 0 ? (
         <ReplayClient
           engine={engine}

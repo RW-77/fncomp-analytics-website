@@ -2,16 +2,13 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { getMatchPlayerEvents } from "@/lib/stats"
 
-// Live DB reads (a reprocess can change them), so never statically cached.
-export const dynamic = "force-dynamic"
+// Live DB reads on every request (a reprocess can change them); nothing here
+// is 'use cache'd.
 
 // Each player's eliminations, knocks and damage as event times, for the replay
 // panels' whole-match totals (see getMatchPlayerEvents). A match not processed
 // yet just has no events.
-export async function GET(
-  _req: NextRequest,
-  { params }: { params: Promise<{ matchId: string }> }
-) {
+export async function GET(_req: NextRequest, { params }: { params: Promise<{ matchId: string }> }) {
   const { matchId } = await params
   try {
     return NextResponse.json({ players: await getMatchPlayerEvents(matchId) })

@@ -1,15 +1,15 @@
-'use client'
+"use client"
 
-import type { ReplayEngine } from '@/lib/replay/engine'
-import type { PlayerSkin } from '@/lib/replay/match-data'
-import { useMatchTotals, useReplay } from '@/lib/replay/use-replay'
-import { formatOrdinal } from '@/lib/replay/format'
-import { DetailsHeader } from '@/components/replay/details-header'
-import { MatchTotalsView } from '@/components/replay/match-totals'
-import { SkinIcon } from '@/components/replay/skin-icon'
-import { VitalBars, playerStatus } from '@/components/replay/player-details'
-import { PlayerInventory } from '@/components/replay/player-inventory'
-import { cn } from '@/lib/utils'
+import type { ReplayEngine } from "@/lib/replay/engine"
+import type { PlayerSkin } from "@/lib/replay/types"
+import { useMatchTotals, useReplay } from "@/lib/replay/use-replay"
+import { formatOrdinal } from "@/lib/replay/format"
+import { DetailsHeader } from "@/components/replay/details-header"
+import { MatchTotalsView } from "@/components/replay/match-totals"
+import { SkinIcon } from "@/components/replay/skin-icon"
+import { VitalBars, playerStatus } from "@/components/replay/player-details"
+import { PlayerInventory } from "@/components/replay/player-inventory"
+import { cn } from "@/lib/utils"
 
 // Details for the team being viewed: where it placed, then at the current
 // replay time each player's live state and hotbar (click a name to follow that
@@ -25,14 +25,22 @@ export function TeamDetails({
   onClose,
 }: {
   engine: ReplayEngine
-  label: string                                // "player + player"
-  placement?: number                           // where the team finished, from the leaderboard
-  members: { id: string; name: string; skin: PlayerSkin | undefined; pickaxe: PlayerSkin | undefined }[]
+  label: string // "player + player"
+  placement?: number // where the team finished, from the leaderboard
+  members: {
+    id: string
+    name: string
+    skin: PlayerSkin | undefined
+    pickaxe: PlayerSkin | undefined
+  }[]
   onOpenPlayer: (playerId: string) => void
   onClose: () => void
 }) {
-  const states = useReplay(engine, (s) => s.vitals)   // every player's; refreshed up to 4×/s
-  const totals = useMatchTotals(engine, members.map((m) => m.id))
+  const states = useReplay(engine, (s) => s.vitals) // every player's; refreshed up to 4×/s
+  const totals = useMatchTotals(
+    engine,
+    members.map((m) => m.id),
+  )
 
   return (
     <div className="flex flex-col gap-6">
@@ -40,7 +48,9 @@ export function TeamDetails({
         {placement !== undefined && (
           <p className="mt-1.5 flex items-baseline gap-1.5 text-sm text-slate-400">
             Placed
-            <span className="text-xl font-bold tabular-nums text-[var(--accent-gold)]">{formatOrdinal(placement)}</span>
+            <span className="text-xl font-bold tabular-nums text-[var(--accent-gold)]">
+              {formatOrdinal(placement)}
+            </span>
           </p>
         )}
       </DetailsHeader>
@@ -61,7 +71,9 @@ export function TeamDetails({
                 >
                   {m.name}
                 </button>
-                <span className={cn('ml-auto shrink-0 text-xs font-semibold', status.className)}>{status.label}</span>
+                <span className={cn("ml-auto shrink-0 text-xs font-semibold", status.className)}>
+                  {status.label}
+                </span>
               </div>
               <VitalBars state={states[m.id]} compact />
               {states[m.id]?.alive && (

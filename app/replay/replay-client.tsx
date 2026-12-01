@@ -1,4 +1,4 @@
-'use client'
+"use client"
 
 // ---------------------------------------------------------------------------
 // ReplayClient — the replay map, HUD and playback controls for one match.
@@ -17,25 +17,30 @@
 // engine.follow(), ...).
 // ---------------------------------------------------------------------------
 
-import { Stage, Layer, Image as KonvaImage, Shape } from 'react-konva'
-import { useRef, useEffect, useLayoutEffect, useState } from 'react'
-import { Minus, Pause, Play, Plus, RotateCcw } from 'lucide-react'
-import type { KonvaEventObject } from 'konva/lib/Node'
-import type { Stage as KonvaStage } from 'konva/lib/Stage'
-import type { Layer as KonvaLayer } from 'konva/lib/Layer'
-import type { Context as KonvaContext } from 'konva/lib/Context'
-import { Tween } from 'konva/lib/Tween'
-import useImage from 'use-image'
+import { Stage, Layer, Image as KonvaImage, Shape } from "react-konva"
+import { useRef, useEffect, useLayoutEffect, useState } from "react"
+import { Minus, Pause, Play, Plus, RotateCcw } from "lucide-react"
+import type { KonvaEventObject } from "konva/lib/Node"
+import type { Stage as KonvaStage } from "konva/lib/Stage"
+import type { Layer as KonvaLayer } from "konva/lib/Layer"
+import type { Context as KonvaContext } from "konva/lib/Context"
+import { Tween } from "konva/lib/Tween"
+import useImage from "use-image"
 import {
   getReplayWorldScale,
   ReplayMapDefinition,
   projectReplayWorldToMapImage,
-} from '@/lib/replay/map-projection'
-import { OUTCOME_HEX, type EngagementOverlay } from '@/lib/replay/engagements'
-import { SHOT_FLASH_SECONDS, type ReplayCamera, type ReplayEngine, type ZoneHudInfo } from '@/lib/replay/engine'
-import { useReplay } from '@/lib/replay/use-replay'
-import { formatClock } from '@/lib/replay/format'
-import { CenteredStatus, Spinner } from '@/components/replay/load-state'
+} from "@/lib/replay/map-projection"
+import { OUTCOME_HEX, type EngagementOverlay } from "@/lib/replay/engagements"
+import {
+  SHOT_FLASH_SECONDS,
+  type ReplayCamera,
+  type ReplayEngine,
+  type ZoneHudInfo,
+} from "@/lib/replay/engine"
+import { useReplay } from "@/lib/replay/use-replay"
+import { formatClock } from "@/lib/replay/format"
+import { CenteredStatus, Spinner } from "@/components/replay/load-state"
 
 // ---------------------------------------------------------------------------
 // YAW / DIRECTION TUNING
@@ -61,13 +66,25 @@ function yawToScreenDegrees(yawDeg: number, rotationOffsetDeg: number): number {
 // a shot reads as "team X fired". A match can have more teams than colors, so
 // distant team numbers may collide — acceptable, and rare within one fight.
 const TEAM_COLORS = [
-  '#ef4444', '#3b82f6', '#22c55e', '#eab308',
-  '#a855f7', '#ec4899', '#14b8a6', '#f97316',
-  '#84cc16', '#06b6d4', '#8b5cf6', '#f43f5e',
-  '#10b981', '#6366f1', '#d946ef', '#facc15',
+  "#ef4444",
+  "#3b82f6",
+  "#22c55e",
+  "#eab308",
+  "#a855f7",
+  "#ec4899",
+  "#14b8a6",
+  "#f97316",
+  "#84cc16",
+  "#06b6d4",
+  "#8b5cf6",
+  "#f43f5e",
+  "#10b981",
+  "#6366f1",
+  "#d946ef",
+  "#facc15",
 ]
 // Fallback arrow color when the match has no team map (schema_version < 2).
-const NEUTRAL_ARROW = '#4ade80'
+const NEUTRAL_ARROW = "#4ade80"
 
 function teamColor(team: number | null | undefined): string {
   if (team == null) return NEUTRAL_ARROW
@@ -89,10 +106,10 @@ const FONT_SIZE = 13
 const NAME_FONT = `bold ${FONT_SIZE}px Arial`
 const MIN_CONTENT_WIDTH = 60 // floor for the bars/box so short names aren't tiny
 const BAR_HEIGHT = 7
-const BAR_GAP = 2            // vertical gap between the shield and health bars
-const NAME_BAR_GAP = 3       // gap between the name and the top (shield) bar
-const BOX_PADDING = 4        // inner padding of the dark box
-const BOX_GAP = 16           // gap between the box bottom and the arrow
+const BAR_GAP = 2 // vertical gap between the shield and health bars
+const NAME_BAR_GAP = 3 // gap between the name and the top (shield) bar
+const BOX_PADDING = 4 // inner padding of the dark box
+const BOX_GAP = 16 // gap between the box bottom and the arrow
 const BOX_HEIGHT = FONT_SIZE + NAME_BAR_GAP + BAR_HEIGHT + BAR_GAP + BAR_HEIGHT + BOX_PADDING * 2
 const BOX_TOP = -BOX_GAP - BOX_HEIGHT
 const NAME_Y = BOX_TOP + BOX_PADDING
@@ -109,7 +126,7 @@ const nameWidths = new Map<string, number>()
 function nameWidth(text: string): number {
   const cached = nameWidths.get(text)
   if (cached !== undefined) return cached
-  if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d')
+  if (!measureCtx) measureCtx = document.createElement("canvas").getContext("2d")
   if (!measureCtx) return text.length * FONT_SIZE * 0.6
   measureCtx.font = NAME_FONT
   const width = measureCtx.measureText(text).width
@@ -121,12 +138,12 @@ function nameWidth(text: string): number {
 // fight's number. No edge in the all-teams view; viewing as a team, the edge is
 // that team's outcome color; the selected fight's is amber.
 const BADGE_RADIUS = 13
-const BADGE_FILL = 'rgba(24, 24, 26, 0.8)'
-const SELECTED_RING = '#fbbf24'
-const PULSE_COLOR = 'rgba(255, 255, 255, 0.9)'
-const FADED_ALPHA = 0.25       // the other fights while one is selected
-const IN_PROGRESS_ALPHA = 0.4  // the selected fight while the replay is inside it, so it doesn't hide the action
-const PULSE_PERIOD_MS = 1800   // one pulse of an ongoing fight
+const BADGE_FILL = "rgba(24, 24, 26, 0.8)"
+const SELECTED_RING = "#fbbf24"
+const PULSE_COLOR = "rgba(255, 255, 255, 0.9)"
+const FADED_ALPHA = 0.25 // the other fights while one is selected
+const IN_PROGRESS_ALPHA = 0.4 // the selected fight while the replay is inside it, so it doesn't hide the action
+const PULSE_PERIOD_MS = 1800 // one pulse of an ongoing fight
 
 // In the all-teams view (no outcome to color by), a fight pulses while the
 // replay is inside it.
@@ -141,17 +158,17 @@ function isPulsing(engagement: EngagementOverlay, time: number): boolean {
 // Where each clickable thing was last drawn, for click detection. x/y are map
 // coords (like the drawing); the sizes are screen px.
 type HitTarget =
-  | { kind: 'player'; id: string; x: number; y: number; boxLeft: number; boxWidth: number }
-  | { kind: 'engagement'; id: number; x: number; y: number; r: number }
+  | { kind: "player"; id: string; x: number; y: number; boxLeft: number; boxWidth: number }
+  | { kind: "engagement"; id: number; x: number; y: number; r: number }
 
 type SceneArgs = {
   engine: ReplayEngine
   image: HTMLImageElement
   mapDefinition: ReplayMapDefinition
-  zoom: number                       // the stage's current scale
+  zoom: number // the stage's current scale
   engagements: EngagementOverlay[] | undefined
   selectedEngagementId: number | null | undefined
-  hits: HitTarget[]                  // filled in while drawing
+  hits: HitTarget[] // filled in while drawing
 }
 
 // Draws everything that moves, in map coords (Konva has already applied the
@@ -159,9 +176,15 @@ type SceneArgs = {
 // players. Runs on every redraw, so it reads the engine's current state.
 function drawScene(c: CanvasRenderingContext2D, a: SceneArgs) {
   const { engine, image, mapDefinition, zoom, hits } = a
-  const inv = 1 / zoom   // scale by this to draw in screen px
+  const inv = 1 / zoom // scale by this to draw in screen px
   const project = (x: number, y: number) =>
-    projectReplayWorldToMapImage({ x, y, imageWidth: image.width, imageHeight: image.height, mapDefinition })
+    projectReplayWorldToMapImage({
+      x,
+      y,
+      imageWidth: image.width,
+      imageHeight: image.height,
+      mapDefinition,
+    })
   hits.length = 0
 
   // ---- storm ----
@@ -177,21 +200,21 @@ function drawScene(c: CanvasRenderingContext2D, a: SceneArgs) {
     c.rect(-image.width / 2, -image.height / 2, image.width, image.height)
     c.arc(center.x, center.y, radius, 0, Math.PI * 2, true)
     c.closePath()
-    c.fillStyle = 'rgba(130, 60, 210, 0.42)'
+    c.fillStyle = "rgba(130, 60, 210, 0.42)"
     c.fill()
 
     if (engine.nextZone) {
       const next = project(engine.nextZone.cx, engine.nextZone.cy)
       c.beginPath()
       c.arc(next.x, next.y, engine.nextZone.r * worldScale, 0, Math.PI * 2)
-      c.strokeStyle = 'rgba(255, 255, 255, 0.75)'
+      c.strokeStyle = "rgba(255, 255, 255, 0.75)"
       c.lineWidth = 2 * inv
       c.stroke()
     }
 
     c.beginPath()
     c.arc(center.x, center.y, radius, 0, Math.PI * 2)
-    c.strokeStyle = 'rgba(180, 80, 255, 0.9)'
+    c.strokeStyle = "rgba(180, 80, 255, 0.9)"
     c.lineWidth = 2.5 * inv
     c.stroke()
   }
@@ -204,18 +227,23 @@ function drawScene(c: CanvasRenderingContext2D, a: SceneArgs) {
   const selectedFight = fights.find((e) => e.id === a.selectedEngagementId) ?? null
   const selectedId = selectedFight?.id ?? null
   const fading = selectedFight !== null && engine.time <= selectedFight.endS
-  const ordered = selectedId === null
-    ? fights
-    : [...fights.filter((e) => e.id !== selectedId), ...fights.filter((e) => e.id === selectedId)]
-  const pulse = (performance.now() % PULSE_PERIOD_MS) / PULSE_PERIOD_MS   // 0 → 1
-  c.textAlign = 'center'
-  c.textBaseline = 'middle'
+  const ordered =
+    selectedId === null
+      ? fights
+      : [...fights.filter((e) => e.id !== selectedId), ...fights.filter((e) => e.id === selectedId)]
+  const pulse = (performance.now() % PULSE_PERIOD_MS) / PULSE_PERIOD_MS // 0 → 1
+  c.textAlign = "center"
+  c.textBaseline = "middle"
   for (const engagement of ordered) {
     const p = project(engagement.centroid[0], engagement.centroid[1])
     const selected = engagement.id === selectedId
     const inProgress = engine.time >= engagement.startS && engine.time <= engagement.endS
     const badgeR = selected ? BADGE_RADIUS + 2 : BADGE_RADIUS
-    const ring = selected ? SELECTED_RING : engagement.outcome ? OUTCOME_HEX[engagement.outcome] : null
+    const ring = selected
+      ? SELECTED_RING
+      : engagement.outcome
+        ? OUTCOME_HEX[engagement.outcome]
+        : null
     const alpha = selected ? (inProgress ? IN_PROGRESS_ALPHA : 1) : fading ? FADED_ALPHA : 1
 
     c.save()
@@ -236,26 +264,26 @@ function drawScene(c: CanvasRenderingContext2D, a: SceneArgs) {
     c.globalAlpha = alpha
     c.beginPath()
     c.arc(0, 0, badgeR, 0, Math.PI * 2)
-    c.shadowColor = 'rgba(0, 0, 0, 0.55)'
+    c.shadowColor = "rgba(0, 0, 0, 0.55)"
     c.shadowBlur = 5
     c.shadowOffsetY = 1
     c.fillStyle = BADGE_FILL
     c.fill()
-    c.shadowColor = 'transparent'
+    c.shadowColor = "transparent"
     if (ring) {
       c.lineWidth = selected ? 2.5 : 2
       c.strokeStyle = ring
       c.stroke()
     }
-    c.font = selected ? 'bold 13px Arial' : 'bold 12px Arial'
-    c.fillStyle = 'white'
+    c.font = selected ? "bold 13px Arial" : "bold 12px Arial"
+    c.fillStyle = "white"
     c.fillText(String(engagement.number), 0, 0.5)
     c.restore()
-    hits.push({ kind: 'engagement', id: engagement.id, x: p.x, y: p.y, r: badgeR + 2 })
+    hits.push({ kind: "engagement", id: engagement.id, x: p.x, y: p.y, r: badgeR + 2 })
   }
 
   // ---- shots: a brief flash from shooter to endpoint, in the shooter's team color ----
-  c.lineCap = 'round'
+  c.lineCap = "round"
   for (const shot of engine.shots) {
     const origin = project(shot.ax, shot.ay)
     const end = project(shot.ex, shot.ey)
@@ -296,7 +324,7 @@ function drawScene(c: CanvasRenderingContext2D, a: SceneArgs) {
     const boxLeft = -boxWidth / 2
     const barLeft = -contentWidth / 2
     // Knocked players are yellow; otherwise the team color.
-    const color = player.dbno ? '#facc15' : teamColor(indexToTeam?.[String(player.playerIndex)])
+    const color = player.dbno ? "#facc15" : teamColor(indexToTeam?.[String(player.playerIndex)])
 
     c.save()
     c.translate(p.x, p.y)
@@ -314,34 +342,34 @@ function drawScene(c: CanvasRenderingContext2D, a: SceneArgs) {
     c.closePath()
     c.fillStyle = color
     c.fill()
-    c.strokeStyle = '#0b0b0b'
+    c.strokeStyle = "#0b0b0b"
     c.lineWidth = 1.5
     c.stroke()
     c.restore()
 
     // Translucent box so the name and bars read over any terrain.
-    c.fillStyle = 'rgba(0, 0, 0, 0.6)'
+    c.fillStyle = "rgba(0, 0, 0, 0.6)"
     c.fillRect(boxLeft, BOX_TOP, boxWidth, BOX_HEIGHT)
-    c.strokeStyle = 'rgba(255, 255, 255, 0.18)'
+    c.strokeStyle = "rgba(255, 255, 255, 0.18)"
     c.lineWidth = 1
     c.strokeRect(boxLeft, BOX_TOP, boxWidth, BOX_HEIGHT)
 
-    c.fillStyle = 'white'
+    c.fillStyle = "white"
     c.fillText(label, 0, NAME_Y + FONT_SIZE / 2)
 
     // Shield bar on top, health below.
-    c.fillStyle = '#1f2937'
+    c.fillStyle = "#1f2937"
     c.fillRect(barLeft, SHIELD_Y, contentWidth, BAR_HEIGHT)
     c.fillRect(barLeft, HEALTH_Y, contentWidth, BAR_HEIGHT)
-    c.fillStyle = '#3b82f6'
+    c.fillStyle = "#3b82f6"
     c.fillRect(barLeft, SHIELD_Y, contentWidth * clamp01(player.shield / 100), BAR_HEIGHT)
     // While knocked, hp is the knocked health, drawn red like the details panel.
-    c.fillStyle = player.dbno ? '#ef4444' : '#22c55e'
+    c.fillStyle = player.dbno ? "#ef4444" : "#22c55e"
     c.fillRect(barLeft, HEALTH_Y, contentWidth * clamp01(player.hp / 100), BAR_HEIGHT)
 
     c.restore()
     if (player.playerId) {
-      hits.push({ kind: 'player', id: player.playerId, x: p.x, y: p.y, boxLeft, boxWidth })
+      hits.push({ kind: "player", id: player.playerId, x: p.x, y: p.y, boxLeft, boxWidth })
     }
   }
 }
@@ -352,16 +380,26 @@ function clamp01(v: number) {
 
 // What's under a screen point: the top-most player arrow or nametag, else the
 // top-most fight circle, else nothing. Later entries were drawn on top.
-function hitTest(hits: HitTarget[], point: { x: number; y: number }, stage: KonvaStage): HitTarget | null {
+function hitTest(
+  hits: HitTarget[],
+  point: { x: number; y: number },
+  stage: KonvaStage,
+): HitTarget | null {
   const zoom = stage.scaleX()
   for (let i = hits.length - 1; i >= 0; i -= 1) {
     const h = hits[i]
     // offset from the target's on-screen position, in screen px
     const dx = point.x - (stage.x() + zoom * h.x)
     const dy = point.y - (stage.y() + zoom * h.y)
-    if (h.kind === 'player') {
+    if (h.kind === "player") {
       if (dx * dx + dy * dy <= ARROW_HIT_RADIUS * ARROW_HIT_RADIUS) return h
-      if (dx >= h.boxLeft && dx <= h.boxLeft + h.boxWidth && dy >= BOX_TOP && dy <= BOX_TOP + BOX_HEIGHT) return h
+      if (
+        dx >= h.boxLeft &&
+        dx <= h.boxLeft + h.boxWidth &&
+        dy >= BOX_TOP &&
+        dy <= BOX_TOP + BOX_HEIGHT
+      )
+        return h
     } else if (dx * dx + dy * dy <= h.r * h.r) {
       return h
     }
@@ -391,7 +429,7 @@ function PersonIcon() {
 function ClockIcon({ shrinking }: { shrinking: boolean }) {
   // Hands turn orange while the zone is actively closing so it's clear the
   // countdown means "closing in" rather than "next storm".
-  const handColor = shrinking ? '#fb923c' : 'white'
+  const handColor = shrinking ? "#fb923c" : "white"
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
       <circle cx="7" cy="7" r="5.5" stroke="white" strokeWidth="1.5" opacity="0.9" />
@@ -423,11 +461,11 @@ function ZoneHud({ engine }: { engine: ReplayEngine }) {
   const zoneInfo: ZoneHudInfo | null = useReplay(engine, (s) => s.zone)
 
   const pill =
-    'flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-semibold text-white tabular-nums'
-  const bg = 'bg-[#1e1f22]/80 backdrop-blur-sm'
+    "flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-semibold text-white tabular-nums"
+  const bg = "bg-[#1e1f22]/80 backdrop-blur-sm"
 
   const countdown = zoneInfo?.countdownSeconds
-  const countdownStr = countdown != null ? formatClock(countdown) : '—'
+  const countdownStr = countdown != null ? formatClock(countdown) : "—"
   const shrinking = zoneInfo?.isShrinking ?? false
 
   return (
@@ -444,9 +482,7 @@ function ZoneHud({ engine }: { engine: ReplayEngine }) {
       {/* Countdown — orange clock while shrinking, white while waiting */}
       <div className={`${pill} ${bg}`}>
         <ClockIcon shrinking={shrinking} />
-        <span className={shrinking ? 'text-orange-400' : 'text-white'}>
-          {countdownStr}
-        </span>
+        <span className={shrinking ? "text-orange-400" : "text-white"}>{countdownStr}</span>
       </div>
 
       {/* Zone number */}
@@ -468,8 +504,8 @@ function ZoneHud({ engine }: { engine: ReplayEngine }) {
 // seek, or the failure with Retry. The clock holds in all three.
 function ReplayStatusOverlay({ engine }: { engine: ReplayEngine }) {
   const status = useReplay(engine, (s) => s.replay)
-  if (status === 'ready') return null
-  if (status === 'buffering') {
+  if (status === "ready") return null
+  if (status === "buffering") {
     return (
       <div
         role="status"
@@ -482,10 +518,12 @@ function ReplayStatusOverlay({ engine }: { engine: ReplayEngine }) {
   }
   return (
     <div className="absolute inset-0 z-20 bg-[var(--app-bg)]/55">
-      {status === 'loading' ? (
+      {status === "loading" ? (
         <CenteredStatus loading>Loading replay…</CenteredStatus>
       ) : (
-        <CenteredStatus onRetry={() => engine.retry()}>Couldn&apos;t load the replay data.</CenteredStatus>
+        <CenteredStatus onRetry={() => engine.retry()}>
+          Couldn&apos;t load the replay data.
+        </CenteredStatus>
       )}
     </div>
   )
@@ -534,18 +572,19 @@ function ReplayControls({
   }
 
   const block =
-    'pointer-events-auto rounded-[4px] border border-white/[0.08] bg-[color-mix(in_srgb,var(--panel)_92%,transparent)]'
-  const control = 'grid h-full place-items-center text-white hover:text-sky-300 disabled:text-white/30'
+    "pointer-events-auto rounded-[4px] border border-white/[0.08] bg-[color-mix(in_srgb,var(--panel)_92%,transparent)]"
+  const control =
+    "grid h-full place-items-center text-white hover:text-sky-300 disabled:text-white/30"
 
   return (
     <div
       className="pointer-events-none absolute bottom-3 left-1/2 z-10 flex h-8 -translate-x-1/2 gap-1.5"
-      style={{ width: 'max(520px, 50%)', maxWidth: 'calc(100% - 24px)' }}
+      style={{ width: "max(520px, 50%)", maxWidth: "calc(100% - 24px)" }}
     >
       <button
         type="button"
         onClick={() => engine.togglePlay()}
-        aria-label={atEnd ? 'Replay' : paused ? 'Play' : 'Pause'}
+        aria-label={atEnd ? "Replay" : paused ? "Play" : "Pause"}
         className={`${block} ${control} w-9`}
       >
         {atEnd ? (
@@ -586,7 +625,10 @@ function ReplayControls({
         >
           <Minus className="size-3" />
         </button>
-        <span className="w-8 text-center text-xs font-semibold tabular-nums text-white" aria-label="Playback speed">
+        <span
+          className="w-8 text-center text-xs font-semibold tabular-nums text-white"
+          aria-label="Playback speed"
+        >
           {rate}x
         </span>
         <button
@@ -601,9 +643,18 @@ function ReplayControls({
       </div>
 
       <div className={`${block} flex min-w-0 flex-1 items-center gap-3 px-3`}>
-        <span className="text-[13px] font-semibold tabular-nums text-white">{formatClock(time)}</span>
-        <SeekTrack engine={engine} time={time} duration={hasDuration ? duration : 0} marks={marks} />
-        <span className="text-[13px] tabular-nums text-white/65">{hasDuration ? formatClock(duration) : '--:--'}</span>
+        <span className="text-[13px] font-semibold tabular-nums text-white">
+          {formatClock(time)}
+        </span>
+        <SeekTrack
+          engine={engine}
+          time={time}
+          duration={hasDuration ? duration : 0}
+          marks={marks}
+        />
+        <span className="text-[13px] tabular-nums text-white/65">
+          {hasDuration ? formatClock(duration) : "--:--"}
+        </span>
       </div>
     </div>
   )
@@ -619,11 +670,12 @@ function SeekTrack({
 }: {
   engine: ReplayEngine
   time: number
-  duration: number          // 0 while unknown (the track is inert)
+  duration: number // 0 while unknown (the track is inert)
   marks: EngagementOverlay[]
 }) {
   const trackRef = useRef<HTMLDivElement>(null)
-  const pct = (s: number) => (duration > 0 ? (Math.max(0, Math.min(duration, s)) / duration) * 100 : 0)
+  const pct = (s: number) =>
+    duration > 0 ? (Math.max(0, Math.min(duration, s)) / duration) * 100 : 0
   const seekTo = (clientX: number) => {
     const rect = trackRef.current?.getBoundingClientRect()
     if (!rect || rect.width === 0 || duration <= 0) return
@@ -650,18 +702,25 @@ function SeekTrack({
       }}
       onKeyDown={(e) => {
         const target =
-          e.key === 'ArrowLeft' ? time - 5
-            : e.key === 'ArrowRight' ? time + 5
-            : e.key === 'Home' ? 0
-            : e.key === 'End' ? duration
-            : null
+          e.key === "ArrowLeft"
+            ? time - 5
+            : e.key === "ArrowRight"
+              ? time + 5
+              : e.key === "Home"
+                ? 0
+                : e.key === "End"
+                  ? duration
+                  : null
         if (target === null) return
         e.preventDefault()
         engine.seek(target)
       }}
     >
       <div ref={trackRef} className="relative h-1.5 w-full rounded-sm bg-white/15">
-        <div className="absolute inset-y-0 left-0 rounded-sm bg-white/30" style={{ width: `${pct(time)}%` }} />
+        <div
+          className="absolute inset-y-0 left-0 rounded-sm bg-white/30"
+          style={{ width: `${pct(time)}%` }}
+        />
         {marks.map((m) => (
           <span
             key={m.id}
@@ -722,7 +781,7 @@ export default function ReplayClient({
       style={{ width: stageWidth, height: stageHeight }}
       data-map-id={mapDefinition.id}
     >
-      {map.status === 'failed' ? (
+      {map.status === "failed" ? (
         <CenteredStatus onRetry={map.retry}>Couldn&apos;t load the map.</CenteredStatus>
       ) : !map.image ? (
         <CenteredStatus loading>Loading map…</CenteredStatus>
@@ -755,7 +814,7 @@ export default function ReplayClient({
 // ---------------------------------------------------------------------------
 
 function clampStagePosition(
-  pos: { x: number, y: number },
+  pos: { x: number; y: number },
   scale: number,
   imageWidth: number,
   imageHeight: number,
@@ -858,8 +917,10 @@ function ReplayViewport({
     // world → map coords (the same projection players use)
     const project = (worldX: number, worldY: number) =>
       projectReplayWorldToMapImage({
-        x: worldX, y: worldY,
-        imageWidth: mapImage.width, imageHeight: mapImage.height,
+        x: worldX,
+        y: worldY,
+        imageWidth: mapImage.width,
+        imageHeight: mapImage.height,
         mapDefinition,
       })
 
@@ -869,7 +930,11 @@ function ReplayViewport({
       // clamped so a near-edge target doesn't reveal the gray border
       const target = clampStagePosition(
         { x: stageWidth / 2 - zoom * p.x, y: stageHeight / 2 - zoom * p.y },
-        zoom, mapImage.width, mapImage.height, stageWidth, stageHeight,
+        zoom,
+        mapImage.width,
+        mapImage.height,
+        stageWidth,
+        stageHeight,
       )
       stopTween()
       breakFollow()
@@ -889,24 +954,29 @@ function ReplayViewport({
       tween.play()
     }
 
-    const focusOnWorld: ReplayCamera['focusOnWorld'] = (worldX, worldY, { zoom = 4 } = {}) => {
+    const focusOnWorld: ReplayCamera["focusOnWorld"] = (worldX, worldY, { zoom = 4 } = {}) => {
       animateTo(project(worldX, worldY), zoom)
     }
 
     // Frame a set of WORLD points: center on their bounding box and zoom so the
     // box, plus `padding` screen px on each side, fits the viewport. A single
     // point (or points on top of each other) zooms straight to maxZoom.
-    const focusOnPoints: ReplayCamera['focusOnPoints'] = (points, { padding = 80, maxZoom = 6 } = {}) => {
+    const focusOnPoints: ReplayCamera["focusOnPoints"] = (
+      points,
+      { padding = 80, maxZoom = 6 } = {},
+    ) => {
       if (points.length === 0) return
       const local = points.map((pt) => project(pt.x, pt.y))
       const xs = local.map((pt) => pt.x)
       const ys = local.map((pt) => pt.y)
-      const minX = Math.min(...xs), maxX = Math.max(...xs)
-      const minY = Math.min(...ys), maxY = Math.max(...ys)
+      const minX = Math.min(...xs),
+        maxX = Math.max(...xs)
+      const minY = Math.min(...ys),
+        maxY = Math.max(...ys)
       const fit = Math.min(
         Math.max(1, stageWidth - 2 * padding) / (maxX - minX),
         Math.max(1, stageHeight - 2 * padding) / (maxY - minY),
-      )  // Infinity along an axis with zero extent
+      ) // Infinity along an axis with zero extent
       const zoom = Math.max(fitScale, Math.min(fit, maxZoom, MAX_SCALE))
       animateTo({ x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, zoom)
     }
@@ -916,10 +986,10 @@ function ReplayViewport({
       focusOnPoints,
       focusOnPlayer: (playerId) => {
         const player = engine.players.find((p) => p.playerId === playerId)
-        if (player) focusOnWorld(player.x, player.y)   // WORLD coords, projected inside
+        if (player) focusOnWorld(player.x, player.y) // WORLD coords, projected inside
       },
       follow: (playerIds, opts) => {
-        stopTween()   // follow takes the camera from a running focus animation
+        stopTween() // follow takes the camera from a running focus animation
         if (!playerIds || playerIds.length === 0) {
           followRef.current = null
           return
@@ -933,7 +1003,11 @@ function ReplayViewport({
           ids: new Set(playerIds),
           until: opts?.until ?? null,
           zoom: Math.max(k, DEFAULT_FOLLOW_ZOOM),
-          cam: { x: (stageWidth / 2 - stage.x()) / k, y: (stageHeight / 2 - stage.y()) / k, zoom: k },
+          cam: {
+            x: (stageWidth / 2 - stage.x()) / k,
+            y: (stageHeight / 2 - stage.y()) / k,
+            zoom: k,
+          },
         }
       },
     })
@@ -956,16 +1030,23 @@ function ReplayViewport({
         breakFollow()
         return false
       }
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+      let minX = Infinity,
+        maxX = -Infinity,
+        minY = Infinity,
+        maxY = -Infinity
       for (const p of engine.players) {
         if (p.playerId === null || !f.ids.has(p.playerId) || !p.alive || !p.known) continue
         const m = projectReplayWorldToMapImage({
-          x: p.x, y: p.y,
-          imageWidth: mapImage.width, imageHeight: mapImage.height,
+          x: p.x,
+          y: p.y,
+          imageWidth: mapImage.width,
+          imageHeight: mapImage.height,
           mapDefinition,
         })
-        minX = Math.min(minX, m.x); maxX = Math.max(maxX, m.x)
-        minY = Math.min(minY, m.y); maxY = Math.max(maxY, m.y)
+        minX = Math.min(minX, m.x)
+        maxX = Math.max(maxX, m.x)
+        minY = Math.min(minY, m.y)
+        maxY = Math.max(maxY, m.y)
       }
       if (minX === Infinity) return false
 
@@ -985,7 +1066,11 @@ function ReplayViewport({
 
       const pos = clampStagePosition(
         { x: stageWidth / 2 - cam.zoom * cam.x, y: stageHeight / 2 - cam.zoom * cam.y },
-        cam.zoom, mapImage.width, mapImage.height, stageWidth, stageHeight,
+        cam.zoom,
+        mapImage.width,
+        mapImage.height,
+        stageWidth,
+        stageHeight,
       )
       // Settled (less than a twentieth of a pixel off): leave the stage alone,
       // so a paused, followed replay stops redrawing.
@@ -1005,7 +1090,8 @@ function ReplayViewport({
       // A camera move redraws everything (the map too); otherwise only the
       // scene layer, and only if the engine's state changed.
       if (stepFollow(dt)) stage.batchDraw()
-      else if (changed || engagementsRef.current?.some((e) => isPulsing(e, engine.time))) layer.batchDraw()
+      else if (changed || engagementsRef.current?.some((e) => isPulsing(e, engine.time)))
+        layer.batchDraw()
     })
   }, [engine, mapImage, mapDefinition, stageWidth, stageHeight, fitScale])
 
@@ -1034,17 +1120,23 @@ function ReplayViewport({
       const center = { x: (prev.width / 2 - stage.x()) / k, y: (prev.height / 2 - stage.y()) / k }
       const nk = Math.max(k, fit)
       stage.scale({ x: nk, y: nk })
-      stage.position(clampStagePosition(
-        { x: stageWidth / 2 - nk * center.x, y: stageHeight / 2 - nk * center.y },
-        nk, mapImage.width, mapImage.height, stageWidth, stageHeight,
-      ))
+      stage.position(
+        clampStagePosition(
+          { x: stageWidth / 2 - nk * center.x, y: stageHeight / 2 - nk * center.y },
+          nk,
+          mapImage.width,
+          mapImage.height,
+          stageWidth,
+          stageHeight,
+        ),
+      )
     }
     stage.batchDraw()
   }, [mapImage, stageHeight, stageWidth])
 
   const handleWheel = (e: KonvaEventObject<WheelEvent>) => {
     e.evt.preventDefault()
-    stopTween()   // user zoom takes the camera from a running focus animation
+    stopTween() // user zoom takes the camera from a running focus animation
 
     const stage = stageRef.current
     if (!stage || !mapImage) return
@@ -1066,10 +1158,16 @@ function ReplayViewport({
     stage.scale({ x: newScale, y: newScale })
     // Clamp the position too so zooming out near the edge doesn't expose the
     // gray border.
-    stage.position(clampStagePosition(
-      { x: pointer.x - mousePointTo.x * newScale, y: pointer.y - mousePointTo.y * newScale },
-      newScale, mapImage.width, mapImage.height, stageWidth, stageHeight,
-    ))
+    stage.position(
+      clampStagePosition(
+        { x: pointer.x - mousePointTo.x * newScale, y: pointer.y - mousePointTo.y * newScale },
+        newScale,
+        mapImage.width,
+        mapImage.height,
+        stageWidth,
+        stageHeight,
+      ),
+    )
     stage.batchDraw()
     // While following, wheel zoom sets the zoom the follow keeps (it stays
     // centered on the group rather than the pointer).
@@ -1087,15 +1185,22 @@ function ReplayViewport({
     const pointer = stage?.getPointerPosition()
     if (!stage || !pointer) return
     const hit = hitTest(hitsRef.current, pointer, stage)
-    if (hit?.kind === 'player') onPlayerClick?.(hit.id)
-    else if (hit?.kind === 'engagement') onEngagementClick?.(hit.id)
+    if (hit?.kind === "player") onPlayerClick?.(hit.id)
+    else if (hit?.kind === "engagement") onEngagementClick?.(hit.id)
   }
 
   const dragBoundFunc = (pos: { x: number; y: number }) => {
     const stage = stageRef.current
     if (!stage) return pos
     // The image is centered on the stage origin; keep it covering the viewport.
-    return clampStagePosition(pos, stage.scaleX(), mapImage.width, mapImage.height, stageWidth, stageHeight)
+    return clampStagePosition(
+      pos,
+      stage.scaleX(),
+      mapImage.width,
+      mapImage.height,
+      stageWidth,
+      stageHeight,
+    )
   }
 
   // Konva calls this whenever the scene layer redraws. A new function each
@@ -1134,11 +1239,7 @@ function ReplayViewport({
       {/* Nothing on the canvas listens for events: clicks are matched by
           position in handleClick, so Konva doesn't keep a hidden hit canvas. */}
       <Layer listening={false}>
-        <KonvaImage
-          image={mapImage}
-          offsetX={mapImage.width / 2}
-          offsetY={mapImage.height / 2}
-        />
+        <KonvaImage image={mapImage} offsetX={mapImage.width / 2} offsetY={mapImage.height / 2} />
       </Layer>
       <Layer ref={sceneLayerRef} listening={false}>
         <Shape sceneFunc={sceneFunc} listening={false} perfectDrawEnabled={false} />

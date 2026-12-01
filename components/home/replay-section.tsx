@@ -11,10 +11,14 @@ export function ReplaySection({ latestReplay }: { latestReplay: string | null })
     <section className="border-t border-white/[0.06]">
       <div className="section-x py-20 lg:py-28">
         <div className="flex flex-col gap-6">
-          <SectionHeading title="Introducing the FNAnalytics 2D replay viewer" size="lg" className="max-w-5xl [&>div]:max-w-3xl">
-            The most advanced of its kind. Every game&apos;s events are detected and grouped into fights,
-            and every engagement is evaluated. Inspect any player&apos;s live vitals, inventory and stats, and filter
-            the events down to the types you care about.
+          <SectionHeading
+            title="Introducing the FNAnalytics 2D replay viewer"
+            size="lg"
+            className="max-w-5xl [&>div]:max-w-3xl"
+          >
+            The most advanced of its kind. Every game&apos;s events are detected and grouped into
+            fights, and every engagement is evaluated. Inspect any player&apos;s live vitals,
+            inventory and stats, and filter the events down to the types you care about.
           </SectionHeading>
           {latestReplay && (
             <Link

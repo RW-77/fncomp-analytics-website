@@ -1,10 +1,12 @@
 "use client"
 
+import { Suspense } from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { CUMULATIVE_DAY, DaySelection, resolveDay, resolveRegion } from "@/lib/tournaments"
+import type { SerializedEventWindow } from "@/lib/types"
 
 const LEADERBOARD_TAB = { label: "Leaderboard", segment: "leaderboard" } as const
 const BASE_TABS = [
@@ -12,34 +14,48 @@ const BASE_TABS = [
   { label: "Matches", segment: "matches" },
 ] as const
 
-export type SerializedEventWindow = {
-  event_window_id: string
-  day_index: number | null
-  total_matches: number
-  start_time: string | null
-  end_time: string | null
-  region_code: string | null
+// Each piece below reads ?region and ?day with useSearchParams, so it renders
+// at request time inside its own <Suspense>. The fallback, in the
+// prerendered shell, is the same piece for the default view (no params).
+type Query = { region: string | undefined; day: string | undefined }
+const NO_QUERY: Query = { region: undefined, day: undefined }
+
+function useQuery(): Query {
+  const searchParams = useSearchParams()
+  return {
+    region: searchParams.get("region") ?? undefined,
+    day: searchParams.get("day") ?? undefined,
+  }
 }
 
 // ---------------------------------------------------------------------------
 // Tab navigation — rendered outside the header card as a primary nav bar
 // ---------------------------------------------------------------------------
 
-export function TournamentTabNav({
+type TabNavProps = { tournamentId: string; hasLeaderboard: boolean }
+
+export function TournamentTabNav(props: TabNavProps) {
+  return (
+    <Suspense fallback={<TabNavView {...props} query={NO_QUERY} />}>
+      <TabNavWithQuery {...props} />
+    </Suspense>
+  )
+}
+
+function TabNavWithQuery(props: TabNavProps) {
+  return <TabNavView {...props} query={useQuery()} />
+}
+
+function TabNavView({
   tournamentId,
   hasLeaderboard,
-}: {
-  tournamentId: string
-  hasLeaderboard: boolean
-}) {
+  query: { region, day },
+}: TabNavProps & { query: Query }) {
   const pathname = usePathname()
-  const searchParams = useSearchParams()
 
   const tabs = hasLeaderboard ? [LEADERBOARD_TAB, ...BASE_TABS] : BASE_TABS
 
   const tabParams = new URLSearchParams()
-  const region = searchParams.get("region")
-  const day = searchParams.get("day")
   if (region) tabParams.set("region", region)
   if (day) tabParams.set("day", day)
   const query = tabParams.toString() ? `?${tabParams.toString()}` : ""
@@ -74,22 +90,33 @@ export function TournamentTabNav({
 // Region + Day toggles — compact, no section labels
 // ---------------------------------------------------------------------------
 
-export function RegionDayToggles({
-  availableRegions,
-  regionToDays,
-  allDays,
-}: {
+type TogglesProps = {
   availableRegions: string[]
   regionToDays: Record<string, number[]>
   // Days across every window — used for region-less events (e.g. LAN Global
   // Championships), mirroring the leaderboard page's no-region fallback.
   allDays: number[]
-}) {
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
+}
 
-  const requestedRegion = searchParams.get("region") ?? undefined
-  const requestedDay = searchParams.get("day") ?? undefined
+export function RegionDayToggles(props: TogglesProps) {
+  return (
+    <Suspense fallback={<RegionDayTogglesView {...props} query={NO_QUERY} />}>
+      <RegionDayTogglesWithQuery {...props} />
+    </Suspense>
+  )
+}
+
+function RegionDayTogglesWithQuery(props: TogglesProps) {
+  return <RegionDayTogglesView {...props} query={useQuery()} />
+}
+
+function RegionDayTogglesView({
+  availableRegions,
+  regionToDays,
+  allDays,
+  query: { region: requestedRegion, day: requestedDay },
+}: TogglesProps & { query: Query }) {
+  const pathname = usePathname()
 
   const effectiveRegion = resolveRegion(requestedRegion, availableRegions)
   const availableDays = effectiveRegion ? (regionToDays[effectiveRegion] ?? []) : allDays
@@ -189,18 +216,25 @@ function formatDateRange(startTime: Date | null, endTime: Date | null) {
   return dateFormatter.format(startTime ?? endTime ?? new Date())
 }
 
-export function TournamentMeta({
-  eventWindows,
-}: {
-  eventWindows: SerializedEventWindow[]
-}) {
-  const searchParams = useSearchParams()
-  const region = searchParams.get("region")
-  const day = searchParams.get("day")
+type MetaProps = { eventWindows: SerializedEventWindow[] }
 
-  let filtered = region
-    ? eventWindows.filter((ew) => ew.region_code === region)
-    : eventWindows
+export function TournamentMeta(props: MetaProps) {
+  return (
+    <Suspense fallback={<TournamentMetaView {...props} query={NO_QUERY} />}>
+      <TournamentMetaWithQuery {...props} />
+    </Suspense>
+  )
+}
+
+function TournamentMetaWithQuery(props: MetaProps) {
+  return <TournamentMetaView {...props} query={useQuery()} />
+}
+
+function TournamentMetaView({
+  eventWindows,
+  query: { region, day },
+}: MetaProps & { query: Query }) {
+  let filtered = region ? eventWindows.filter((ew) => ew.region_code === region) : eventWindows
 
   if (day && day !== CUMULATIVE_DAY) {
     const dayNum = Number(day)
@@ -219,9 +253,7 @@ export function TournamentMeta({
   const startTime = startTimes.length
     ? new Date(Math.min(...startTimes.map((d) => d.getTime())))
     : null
-  const endTime = endTimes.length
-    ? new Date(Math.max(...endTimes.map((d) => d.getTime())))
-    : null
+  const endTime = endTimes.length ? new Date(Math.max(...endTimes.map((d) => d.getTime()))) : null
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-slate-400">

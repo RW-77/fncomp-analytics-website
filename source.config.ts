@@ -1,10 +1,10 @@
-import { defineDocs, defineConfig } from 'fumadocs-mdx/config';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
+import { defineDocs, defineConfig } from "fumadocs-mdx/config"
+import remarkMath from "remark-math"
+import rehypeKatex from "rehype-katex"
 
 export const docs = defineDocs({
-  dir: 'content/docs',
-});
+  dir: "content/docs",
+})
 
 export default defineConfig({
   mdxOptions: {
@@ -21,4 +21,4 @@ export default defineConfig({
       mdxTypes: () => false,
     },
   },
-});
+})

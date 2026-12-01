@@ -1,9 +1,9 @@
-'use client'
+"use client"
 
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { Check, ChevronLeft, Copy } from 'lucide-react'
-import { LocalTime } from '@/components/local-time'
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { Check, ChevronLeft, Copy } from "lucide-react"
+import { LocalTime } from "@/components/local-time"
 
 // Top of the match page's left panel: back to the matches list; the
 // tournament, then region, day and date, then the match's number; and a
@@ -16,12 +16,12 @@ export function MatchHeader({
   matchId,
   backHref,
 }: {
-  tournament: string | null  // the tournament's display title
-  details: string[]          // ["NAC", "Day 2"]: whichever apply
-  startTime: string | null   // ISO
-  title: string              // "Match 4"
+  tournament: string | null // the tournament's display title
+  details: string[] // ["NAC", "Day 2"]: whichever apply
+  startTime: string | null // ISO
+  title: string // "Match 4"
   matchId: string
-  backHref: string           // the matches list this match is in
+  backHref: string // the matches list this match is in
 }) {
   // Shows a check for a moment after copying.
   const [copied, setCopied] = useState(false)
@@ -48,11 +48,15 @@ export function MatchHeader({
         <ChevronLeft className="size-5" />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
-        {tournament && <span className="text-xs leading-snug text-slate-300 [overflow-wrap:anywhere]">{tournament}</span>}
+        {tournament && (
+          <span className="text-xs leading-snug text-slate-300 [overflow-wrap:anywhere]">
+            {tournament}
+          </span>
+        )}
         {(details.length > 0 || startTime) && (
           <span className="text-xs text-slate-500">
-            {details.join(' · ')}
-            {details.length > 0 && startTime && ' · '}
+            {details.join(" · ")}
+            {details.length > 0 && startTime && " · "}
             {startTime && <LocalTime iso={startTime} format="date" />}
           </span>
         )}
@@ -62,7 +66,7 @@ export function MatchHeader({
         type="button"
         onClick={copy}
         aria-label="Copy match ID"
-        title={copied ? 'Copied' : 'Copy match ID'}
+        title={copied ? "Copied" : "Copy match ID"}
         className="grid size-9 place-items-center rounded-sm text-slate-400 hover:bg-white/[0.06] hover:text-slate-200"
       >
         {copied ? <Check className="size-4 text-green-400" /> : <Copy className="size-4" />}

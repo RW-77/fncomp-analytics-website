@@ -22,9 +22,14 @@
 // state; the engine just calls that function itself instead of asking React.
 // ---------------------------------------------------------------------------
 
-import npyjs from 'npyjs'
-import type { InventoryChange, InventoryPayload, ItemInfo, MatchMetadata } from '@/lib/replay/match-data'
-import type { PlayerEventTimes } from '@/lib/stats'
+import npyjs from "npyjs"
+import type {
+  InventoryChange,
+  InventoryPayload,
+  ItemInfo,
+  MatchMetadata,
+  PlayerEventTimes,
+} from "@/lib/replay/types"
 
 // ---------------------------------------------------------------------------
 // Data types
@@ -32,7 +37,7 @@ import type { PlayerEventTimes } from '@/lib/stats'
 
 type ChunkData = {
   data: Float32Array
-  shape: [number, number, number]   // [frames, players, features]
+  shape: [number, number, number] // [frames, players, features]
 }
 
 // One entry per storm phase, as written by the ETL into zones.json.
@@ -69,11 +74,13 @@ export type ZoneHudInfo = {
 // `t` is seconds from match start; the shot flashes for SHOT_FLASH_SECONDS.
 export type Shot = {
   t: number
-  s: number            // shooter's player index
-  team: number | null  // shooter's team (for line color)
-  ax: number; ay: number  // origin (world)
-  ex: number; ey: number  // endpoint (world)
-  sg: boolean          // shotgun -> thick, length-clamped line
+  s: number // shooter's player index
+  team: number | null // shooter's team (for line color)
+  ax: number
+  ay: number // origin (world)
+  ex: number
+  ey: number // endpoint (world)
+  sg: boolean // shotgun -> thick, length-clamped line
 }
 
 export const SHOT_FLASH_SECONDS = 0.12
@@ -86,7 +93,7 @@ export type PlayerState = {
   x: number
   y: number
   z: number
-  yawDeg: number      // already converted to degrees
+  yawDeg: number // already converted to degrees
   hp: number
   shield: number
   alive: boolean
@@ -119,7 +126,7 @@ type PlayerStatTimes = {
   elims: number[]
   knocks: number[]
   dealtT: number[]
-  dealtSum: number[]   // dealtSum[i] = damage dealt by dealtT[i], inclusive
+  dealtSum: number[] // dealtSum[i] = damage dealt by dealtT[i], inclusive
   takenT: number[]
   takenSum: number[]
 }
@@ -134,7 +141,7 @@ export type PlayerVitals = {
 
 // Where a loaded file stands. 'missing' is a 404: the pipeline hasn't built
 // it for this match, which is not a failure.
-export type AssetStatus = 'loading' | 'ready' | 'missing' | 'error'
+export type AssetStatus = "loading" | "ready" | "missing" | "error"
 
 // Whether the movement data for the current time is there:
 //   loading   — waiting for the first chunk (nothing to draw yet)
@@ -142,7 +149,7 @@ export type AssetStatus = 'loading' | 'ready' | 'missing' | 'error'
 //               playback outran the prefetch); the clock holds meanwhile
 //   ready     — playing / drawable
 //   error     — that chunk failed; it isn't requested again until retry()
-export type ReplayStatus = 'loading' | 'buffering' | 'ready' | 'error'
+export type ReplayStatus = "loading" | "buffering" | "ready" | "error"
 
 // What React components can read (through useReplay). A new snapshot object
 // is made only when one of these values changes, and the values are rounded so
@@ -151,28 +158,31 @@ export type ReplayStatus = 'loading' | 'buffering' | 'ready' | 'error'
 // identity (same `zone` object, same `vitals` object, same per-player entries),
 // so a component that reads only one part re-renders only when that part does.
 export type ReplaySnapshot = {
-  time: number                         // seconds, rounded down to 0.1
+  time: number // seconds, rounded down to 0.1
   paused: boolean
   atEnd: boolean
-  rate: number                         // playback speed; 1 = real time
+  rate: number // playback speed; 1 = real time
   replay: ReplayStatus
   playersAlive: number
   zone: ZoneHudInfo | null
   vitals: Record<string, PlayerVitals> // player id -> vitals
-  inventory: AssetStatus               // inventoryAt() has data once 'ready'
-  stats: AssetStatus                   // statsAt() has data once 'ready'
+  inventory: AssetStatus // inventoryAt() has data once 'ready'
+  stats: AssetStatus // statsAt() has data once 'ready'
 }
 
 // The files besides the movement chunks. Zones and shots only decorate the
 // map, so their status isn't in the snapshot, but retry() reloads them too.
-type Asset = 'zones' | 'shots' | 'inventory' | 'stats'
+type Asset = "zones" | "shots" | "inventory" | "stats"
 
 // Camera commands. The engine doesn't move the camera itself; the viewport
 // that owns the canvas attaches an implementation (see attachCamera).
 export type ReplayCamera = {
   focusOnWorld: (wx: number, wy: number, opts?: { zoom?: number }) => void
   // points are WORLD coords; frames all of them
-  focusOnPoints: (points: { x: number; y: number }[], opts?: { padding?: number; maxZoom?: number }) => void
+  focusOnPoints: (
+    points: { x: number; y: number }[],
+    opts?: { padding?: number; maxZoom?: number },
+  ) => void
   focusOnPlayer: (playerId: string) => void
   // Keep these players framed as they move; null stops. `until` (replay
   // seconds) ends the follow on its own, e.g. a few seconds after a fight.
@@ -221,7 +231,11 @@ export function getZoneAtTime(t: number, phases: ZonePhase[]): ZoneCircle | null
     if (t < p.shrinkStart) return { cx: p.prevCX, cy: p.prevCY, r: p.prevR }
     if (t <= p.shrinkEnd) {
       const a = (t - p.shrinkStart) / (p.shrinkEnd - p.shrinkStart)
-      return { cx: lerp(p.prevCX, p.nextCX, a), cy: lerp(p.prevCY, p.nextCY, a), r: lerp(p.prevR, p.nextR, a) }
+      return {
+        cx: lerp(p.prevCX, p.nextCX, a),
+        cy: lerp(p.prevCY, p.nextCY, a),
+        r: lerp(p.prevR, p.nextR, a),
+      }
     }
   }
   // Past all phases: static at the final (innermost) zone
@@ -243,10 +257,20 @@ export function getZoneHudInfo(t: number, phases: ZonePhase[]): ZoneHudInfo | nu
   const totalZones = phases[phases.length - 1].phase
   for (const p of phases) {
     if (t < p.shrinkStart) {
-      return { currentZone: p.phase, totalZones, isShrinking: false, countdownSeconds: Math.floor(Math.max(0, p.shrinkStart - t)) }
+      return {
+        currentZone: p.phase,
+        totalZones,
+        isShrinking: false,
+        countdownSeconds: Math.floor(Math.max(0, p.shrinkStart - t)),
+      }
     }
     if (t <= p.shrinkEnd) {
-      return { currentZone: p.phase, totalZones, isShrinking: true, countdownSeconds: Math.floor(Math.max(0, p.shrinkEnd - t)) }
+      return {
+        currentZone: p.phase,
+        totalZones,
+        isShrinking: true,
+        countdownSeconds: Math.floor(Math.max(0, p.shrinkEnd - t)),
+      }
     }
   }
   return { currentZone: totalZones, totalZones, isShrinking: false, countdownSeconds: null }
@@ -293,7 +317,7 @@ function getPlayerStatesFromFrame(
     players.push({
       playerIndex,
       playerId,
-      username: playerId ? idToUsername[playerId] ?? null : null,
+      username: playerId ? (idToUsername[playerId] ?? null) : null,
       x,
       y,
       z,
@@ -319,7 +343,11 @@ function lerpAngleDeg(a: number, b: number, alpha: number) {
   return a + diff * alpha
 }
 
-function interpolatePlayerStates(current: PlayerState[], next: PlayerState[], alpha: number): PlayerState[] {
+function interpolatePlayerStates(
+  current: PlayerState[],
+  next: PlayerState[],
+  alpha: number,
+): PlayerState[] {
   if (!next.length) return current
   return current.map((c, i) => {
     const n = next[i]
@@ -343,20 +371,20 @@ function interpolatePlayerStates(current: PlayerState[], next: PlayerState[], al
 
 export class ReplayEngine {
   readonly metadata: MatchMetadata
-  readonly duration: number       // seconds; Infinity if the metadata doesn't say
+  readonly duration: number // seconds; Infinity if the metadata doesn't say
   readonly totalPlayers: number
 
   // ---- the clock ----
   private _time = 0
   private _paused = false
-  private _rate = 1         // playback speed (see setRate)
+  private _rate = 1 // playback speed (see setRate)
 
   // ---- per-frame state: what the canvas draws, updated when the time moves ----
   // Read these from onFrame listeners / draw code; only the engine writes them.
   players: PlayerState[] = []
-  zone: ZoneCircle | null = null      // current storm circle
-  nextZone: ZoneCircle | null = null  // where it's heading
-  shots: Shot[] = []                  // shots flashing right now
+  zone: ZoneCircle | null = null // current storm circle
+  nextZone: ZoneCircle | null = null // where it's heading
+  shots: Shot[] = [] // shots flashing right now
 
   // ---- loaded data ----
   private readonly indexToPlayer: Record<string, string>
@@ -366,7 +394,7 @@ export class ReplayEngine {
   // Chunks whose load failed. Not requested again until retry(): without
   // this, playback would re-request a missing chunk every frame.
   private failedChunks = new Set<number>()
-  private replayStatus: ReplayStatus = 'loading'
+  private replayStatus: ReplayStatus = "loading"
   private zonePhases: ZonePhase[] = []
   private allShots: Shot[] = []
   private inventoryItems: string[] = []
@@ -375,14 +403,19 @@ export class ReplayEngine {
   // match's inventories; empty until loaded.
   itemInfo: Record<string, ItemInfo> = {}
   private playerStats: Record<string, PlayerStatTimes> = {}
-  private assets: Record<Asset, AssetStatus> = { zones: 'loading', shots: 'loading', inventory: 'loading', stats: 'loading' }
+  private assets: Record<Asset, AssetStatus> = {
+    zones: "loading",
+    shots: "loading",
+    inventory: "loading",
+    stats: "loading",
+  }
 
   // ---- the loop ----
   private rafId: number | null = null
   private lastFrameAt: number | null = null
-  private abort: AbortController | null = null   // cancels in-flight fetches on stop()
-  private stale = true        // per-frame state needs recomputing
-  private needsDraw = true    // per-frame state changed since listeners last saw it
+  private abort: AbortController | null = null // cancels in-flight fetches on stop()
+  private stale = true // per-frame state needs recomputing
+  private needsDraw = true // per-frame state changed since listeners last saw it
 
   // ---- outside listeners ----
   private frameListeners = new Set<FrameListener>()
@@ -415,12 +448,12 @@ export class ReplayEngine {
       paused: false,
       atEnd: false,
       rate: 1,
-      replay: 'loading',
+      replay: "loading",
       playersAlive: 0,
       zone: null,
       vitals: {},
-      inventory: 'loading',
-      stats: 'loading',
+      inventory: "loading",
+      stats: "loading",
     }
   }
 
@@ -431,9 +464,15 @@ export class ReplayEngine {
     return String(this.metadata.timeline_version ?? 1)
   }
 
-  get time() { return this._time }
-  get paused() { return this._paused }
-  get rate() { return this._rate }
+  get time() {
+    return this._time
+  }
+  get paused() {
+    return this._paused
+  }
+  get rate() {
+    return this._rate
+  }
 
   // ---- lifecycle ---------------------------------------------------------
 
@@ -494,19 +533,21 @@ export class ReplayEngine {
   // Load again whatever failed: movement chunks and the other files.
   retry() {
     const signal = this.abort?.signal
-    if (!signal) return   // not started; start() loads everything anyway
+    if (!signal) return // not started; start() loads everything anyway
     this.failedChunks.clear()
-    this.loadAssets(signal, ['error'])
+    this.loadAssets(signal, ["error"])
     this.stale = true
     this.update()
     this.publish()
   }
 
   // Camera commands go to whichever viewport is attached (none = ignored).
-  focusOnWorld: ReplayCamera['focusOnWorld'] = (wx, wy, opts) => this.camera?.focusOnWorld(wx, wy, opts)
-  focusOnPoints: ReplayCamera['focusOnPoints'] = (points, opts) => this.camera?.focusOnPoints(points, opts)
-  focusOnPlayer: ReplayCamera['focusOnPlayer'] = (id) => this.camera?.focusOnPlayer(id)
-  follow: ReplayCamera['follow'] = (ids, opts) => this.camera?.follow(ids, opts)
+  focusOnWorld: ReplayCamera["focusOnWorld"] = (wx, wy, opts) =>
+    this.camera?.focusOnWorld(wx, wy, opts)
+  focusOnPoints: ReplayCamera["focusOnPoints"] = (points, opts) =>
+    this.camera?.focusOnPoints(points, opts)
+  focusOnPlayer: ReplayCamera["focusOnPlayer"] = (id) => this.camera?.focusOnPlayer(id)
+  follow: ReplayCamera["follow"] = (ids, opts) => this.camera?.follow(ids, opts)
 
   // The viewport calls this when it mounts; the returned function detaches.
   attachCamera(camera: ReplayCamera): () => void {
@@ -572,14 +613,15 @@ export class ReplayEngine {
   // frame's timestamp in ms (same stopwatch as performance.now()).
   private tick = (now: number) => {
     this.rafId = requestAnimationFrame(this.tick)
-    const dt = this.lastFrameAt === null ? 0 : Math.min(MAX_FRAME_STEP_S, (now - this.lastFrameAt) / 1000)
+    const dt =
+      this.lastFrameAt === null ? 0 : Math.min(MAX_FRAME_STEP_S, (now - this.lastFrameAt) / 1000)
     this.lastFrameAt = now
 
     // 1. move the clock, unless the data for the current time isn't there:
     // like a video buffering, the replay waits rather than skipping ahead
-    if (!this._paused && dt > 0 && this.replayStatus === 'ready') {
+    if (!this._paused && dt > 0 && this.replayStatus === "ready") {
       this._time = Math.min(this.duration, this._time + dt * this._rate)
-      if (this._time >= this.duration) this._paused = true   // stop at the end
+      if (this._time >= this.duration) this._paused = true // stop at the end
       this.stale = true
     }
 
@@ -604,25 +646,34 @@ export class ReplayEngine {
     const { hz, interval_seconds: intervalSeconds, total_frames: totalFrames } = this.metadata
     const exactFrame = this._time * hz
     // Clamp so we never index past the last real frame of data.
-    const frame = Math.min(Math.floor(exactFrame), totalFrames ? totalFrames - 1 : Number.POSITIVE_INFINITY)
+    const frame = Math.min(
+      Math.floor(exactFrame),
+      totalFrames ? totalFrames - 1 : Number.POSITIVE_INFINITY,
+    )
     const alpha = exactFrame - Math.floor(exactFrame)
     const framesPerChunk = this.chunks.get(0)?.shape[0] ?? hz * intervalSeconds
     const chunkIndex = Math.floor(frame / framesPerChunk)
 
     this.ensureChunk(chunkIndex)
-    this.ensureChunk(chunkIndex + 1)   // prefetch the next one
+    this.ensureChunk(chunkIndex + 1) // prefetch the next one
     const total = this.metadata.total_chunks
-    this.replayStatus =
-      this.chunks.has(chunkIndex) ? 'ready'
-        // a chunk past the end can't load: the metadata and data disagree
-        : this.failedChunks.has(chunkIndex) || (total !== undefined && chunkIndex >= total) ? 'error'
-        : this.chunks.size === 0 ? 'loading'
-        : 'buffering'
+    this.replayStatus = this.chunks.has(chunkIndex)
+      ? "ready"
+      : // a chunk past the end can't load: the metadata and data disagree
+        this.failedChunks.has(chunkIndex) || (total !== undefined && chunkIndex >= total)
+        ? "error"
+        : this.chunks.size === 0
+          ? "loading"
+          : "buffering"
 
     const current = this.getFrame(frame, framesPerChunk)
     const next = this.getFrame(frame + 1, framesPerChunk)
-    const currentStates = current ? getPlayerStatesFromFrame(current, this.indexToPlayer, this.idToUsername) : []
-    const nextStates = next ? getPlayerStatesFromFrame(next, this.indexToPlayer, this.idToUsername) : []
+    const currentStates = current
+      ? getPlayerStatesFromFrame(current, this.indexToPlayer, this.idToUsername)
+      : []
+    const nextStates = next
+      ? getPlayerStatesFromFrame(next, this.indexToPlayer, this.idToUsername)
+      : []
     this.players = interpolatePlayerStates(currentStates, nextStates, alpha)
 
     this.zone = getZoneAtTime(this._time, this.zonePhases)
@@ -664,8 +715,16 @@ export class ReplayEngine {
       return
     }
     this.snapshot = {
-      time, paused: this._paused, atEnd, rate: this._rate, replay: this.replayStatus,
-      playersAlive, zone, vitals, inventory: this.assets.inventory, stats: this.assets.stats,
+      time,
+      paused: this._paused,
+      atEnd,
+      rate: this._rate,
+      replay: this.replayStatus,
+      playersAlive,
+      zone,
+      vitals,
+      inventory: this.assets.inventory,
+      stats: this.assets.stats,
     }
     for (const listener of this.snapshotListeners) listener()
   }
@@ -682,7 +741,13 @@ export class ReplayEngine {
       const hp = Math.round(p.hp)
       const shield = Math.round(p.shield)
       const old = prev[p.playerId]
-      if (old && old.hp === hp && old.shield === shield && old.alive === p.alive && old.knocked === p.dbno) {
+      if (
+        old &&
+        old.hp === hp &&
+        old.shield === shield &&
+        old.alive === p.alive &&
+        old.knocked === p.dbno
+      ) {
         next[p.playerId] = old
       } else {
         next[p.playerId] = { hp, shield, alive: p.alive, knocked: p.dbno }
@@ -693,7 +758,7 @@ export class ReplayEngine {
     return next
   }
 
-  // ---- data loading --------------------------------------------------------
+  // data loading
 
   private getFrame(absoluteFrame: number, framesPerChunk: number): Float32Array | null {
     if (absoluteFrame < 0) return null
@@ -709,19 +774,24 @@ export class ReplayEngine {
 
   private ensureChunk(index: number) {
     const signal = this.abort?.signal
-    if (!signal) return   // not started
+    if (!signal) return // not started
     if (index < 0) return
     // Don't request chunks past the end of the match (they'd 404).
     const total = this.metadata.total_chunks
     if (total !== undefined && index >= total) return
-    if (this.chunks.has(index) || this.loadingChunks.has(index) || this.failedChunks.has(index)) return
+    if (this.chunks.has(index) || this.loadingChunks.has(index) || this.failedChunks.has(index))
+      return
     this.loadingChunks.add(index)
     void this.loadChunk(index, signal)
   }
 
   private async loadChunk(index: number, signal: AbortSignal) {
     try {
-      const params = new URLSearchParams({ matchId: this.metadata.match_id, chunkIndex: String(index), v: this.assetVersion })
+      const params = new URLSearchParams({
+        matchId: this.metadata.match_id,
+        chunkIndex: String(index),
+        v: this.assetVersion,
+      })
       const response = await fetch(`/api/replay/movement-chunk?${params}`, { signal })
       if (!response.ok) throw new Error(`movement chunk ${index}: HTTP ${response.status}`)
       const parsed = await npy.load(await response.arrayBuffer())
@@ -746,14 +816,17 @@ export class ReplayEngine {
 
   // Starts loading every file whose status is one of `which` (by default,
   // everything not loaded yet). Each settles on its own; none blocks another.
-  private loadAssets(signal: AbortSignal, which: AssetStatus[] = ['loading', 'error']) {
+  private loadAssets(signal: AbortSignal, which: AssetStatus[] = ["loading", "error"]) {
     const id = encodeURIComponent(this.metadata.match_id)
     const timeline = new URLSearchParams({ matchId: this.metadata.match_id, v: this.assetVersion })
     const loaders: Record<Asset, [string, (data: unknown) => void]> = {
       // Timeline files are served immutable, so they carry the timeline version.
       zones: [`/api/replay/zones?${timeline}`, (data) => this.applyZones(data)],
       shots: [`/api/replay/shots?${timeline}`, (data) => this.applyShots(data)],
-      inventory: [`/api/replay/inventory?${new URLSearchParams({ matchId: this.metadata.match_id })}`, (data) => this.applyInventory(data)],
+      inventory: [
+        `/api/replay/inventory?${new URLSearchParams({ matchId: this.metadata.match_id })}`,
+        (data) => this.applyInventory(data),
+      ],
       stats: [`/api/replay/${id}/player-stats`, (data) => this.applyStats(data)],
     }
     for (const asset of Object.keys(loaders) as Asset[]) {
@@ -761,44 +834,49 @@ export class ReplayEngine {
     }
   }
 
-  private async loadAsset(asset: Asset, url: string, apply: (data: unknown) => void, signal: AbortSignal) {
-    this.setAssetStatus(asset, 'loading')
+  private async loadAsset(
+    asset: Asset,
+    url: string,
+    apply: (data: unknown) => void,
+    signal: AbortSignal,
+  ) {
+    this.setAssetStatus(asset, "loading")
     try {
       const res = await fetch(url, { signal })
-      if (res.status === 404) return this.setAssetStatus(asset, 'missing')
+      if (res.status === 404) return this.setAssetStatus(asset, "missing")
       if (!res.ok) throw new Error(`${asset}: HTTP ${res.status}`)
       const data: unknown = await res.json()
       if (signal.aborted) return
-      apply(data)   // throws on a malformed file
-      this.setAssetStatus(asset, 'ready')
+      apply(data) // throws on a malformed file
+      this.setAssetStatus(asset, "ready")
     } catch {
-      if (!signal.aborted) this.setAssetStatus(asset, 'error')
+      if (!signal.aborted) this.setAssetStatus(asset, "error")
     }
   }
 
   private setAssetStatus(asset: Asset, status: AssetStatus) {
     this.assets[asset] = status
-    this.stale = true   // zones and shots change what's drawn
+    this.stale = true // zones and shots change what's drawn
     this.publish()
   }
 
   // zones.json: sparse, one record per storm phase.
   private applyZones(data: unknown) {
-    if (!Array.isArray(data)) throw new Error('zones: not an array')
+    if (!Array.isArray(data)) throw new Error("zones: not an array")
     this.zonePhases = data as ZonePhase[]
   }
 
   // shots.json: thousands per match. getActiveShots relies on t-ascending order.
   private applyShots(data: unknown) {
-    if (!Array.isArray(data)) throw new Error('shots: not an array')
+    if (!Array.isArray(data)) throw new Error("shots: not an array")
     this.allShots = [...(data as Shot[])].sort((a, b) => a.t - b.t)
   }
 
   // inventory.json plus display info for every item in it.
   private applyInventory(data: unknown) {
     const d = data as Partial<InventoryPayload> | null
-    if (!d || !Array.isArray(d.items) || typeof d.players !== 'object' || d.players === null) {
-      throw new Error('inventory: malformed')
+    if (!d || !Array.isArray(d.items) || typeof d.players !== "object" || d.players === null) {
+      throw new Error("inventory: malformed")
     }
     this.inventoryItems = d.items
     this.inventoryChanges = d.players
@@ -808,7 +886,7 @@ export class ReplayEngine {
   // Whole-match event times per player (eliminations, knocks, damage).
   private applyStats(data: unknown) {
     const players = (data as { players?: Record<string, PlayerEventTimes> } | null)?.players
-    if (typeof players !== 'object' || players === null) throw new Error('player stats: malformed')
+    if (typeof players !== "object" || players === null) throw new Error("player stats: malformed")
     const stats: Record<string, PlayerStatTimes> = {}
     for (const [playerId, e] of Object.entries(players)) {
       stats[playerId] = {

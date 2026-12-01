@@ -7,7 +7,15 @@ import { Typewriter } from "@/components/home/typewriter"
 // The words the first line types out. Each keeps its own width; the font
 // size below is set so the longest line ("Fortnite Analytics", or the
 // longest word) still fits on one line. Micro-level comes before macro-level.
-const WORDS = ["Intelligent", "Context-aware", "Micro-level", "Macro-level", "Play-by-play", "Deeper", "Nuanced"]
+const WORDS = [
+  "Intelligent",
+  "Context-aware",
+  "Micro-level",
+  "Macro-level",
+  "Play-by-play",
+  "Deeper",
+  "Nuanced",
+]
 
 // The homepage headline, subhead and calls to action. The headline scales
 // with this block's width (container query units), not the window's, so the
@@ -26,16 +34,24 @@ export function HeroCopy({
   return (
     <div className={cn("@container flex flex-col gap-7", className)}>
       <h1 className="text-[clamp(1.75rem,10.5cqi,5.75rem)] font-[family-name:var(--font-sora)] font-extrabold leading-[1.04] tracking-[-0.035em] text-white">
-        <span className="sr-only">Fortnite Analytics: intelligent, context-aware, micro-level, macro-level, play-by-play, deeper, nuanced.</span>
+        <span className="sr-only">
+          Fortnite Analytics: intelligent, context-aware, micro-level, macro-level, play-by-play,
+          deeper, nuanced.
+        </span>
         <span aria-hidden className="block whitespace-nowrap">
           <Typewriter words={WORDS} className="text-[var(--accent-gold)]" />
         </span>
-        <span aria-hidden className="block whitespace-nowrap">Fortnite Analytics</span>
+        <span aria-hidden className="block whitespace-nowrap">
+          Fortnite Analytics
+        </span>
       </h1>
       <div className="flex max-w-xl flex-col gap-2">
-        <p className="text-lg font-semibold text-slate-100 sm:text-xl">Analyze competitive Fortnite on a deeper level.</p>
+        <p className="text-lg font-semibold text-slate-100 sm:text-xl">
+          Analyze competitive Fortnite on a deeper level.
+        </p>
         <p className="text-base leading-7 text-slate-300 sm:text-lg">
-          Tournament standings, player stats, match analysis, event grouping, and so much more. Your personal toolbox for competitive.
+          Tournament standings, player stats, match analysis, event grouping, and so much more. Your
+          personal toolbox for competitive.
         </p>
       </div>
       <div className="flex flex-col gap-4">
@@ -69,7 +85,10 @@ export function HeroCopy({
           <p className="flex items-center gap-2 text-sm text-slate-400">
             <span aria-hidden className="size-1.5 rounded-full bg-primary" />
             <span>
-              Join <span className="font-medium tabular-nums text-slate-200">{visitors.toLocaleString("en-US")}</span>{" "}
+              Join{" "}
+              <span className="font-medium tabular-nums text-slate-200">
+                {visitors.toLocaleString("en-US")}
+              </span>{" "}
               competitive Fortnite analysts
             </span>
           </p>

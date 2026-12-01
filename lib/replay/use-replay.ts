@@ -1,29 +1,26 @@
-'use client'
+"use client"
 
 // ---------------------------------------------------------------------------
 // React hooks for the replay engine (lib/replay/engine.ts).
 // ---------------------------------------------------------------------------
 
-import { useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from "react"
 import {
   ReplayEngine,
   type AssetStatus,
   type InventoryItem,
   type MatchTotals,
   type ReplaySnapshot,
-} from '@/lib/replay/engine'
-import type { MatchMetadata } from '@/lib/replay/match-data'
+} from "@/lib/replay/engine"
+import type { MatchMetadata } from "@/lib/replay/types"
 
 // A file-backed value: its data once loaded, otherwise why there isn't any.
 // One variant per status, so checking them in turn narrows to 'ready'.
 export type Loadable<T> =
-  | { status: 'ready'; data: T }
-  | { status: 'loading' }
-  | { status: 'missing' }
-  | { status: 'error' }
+  { status: "ready"; data: T } | { status: "loading" } | { status: "missing" } | { status: "error" }
 
 // TypeScript can't split `{ status }` over the union's variants by itself.
-function notReady(status: Exclude<AssetStatus, 'ready'>): Loadable<never> {
+function notReady(status: Exclude<AssetStatus, "ready">): Loadable<never> {
   return { status } as Loadable<never>
 }
 
@@ -63,7 +60,7 @@ export function useInventory(engine: ReplayEngine, playerId: string): Loadable<I
   const status = useReplay(engine, (s) => s.inventory)
   return useMemo(
     (): Loadable<InventoryItem[]> =>
-      status === 'ready' ? { status, data: engine.inventoryAt(playerId, time) } : notReady(status),
+      status === "ready" ? { status, data: engine.inventoryAt(playerId, time) } : notReady(status),
     [engine, playerId, time, status],
   )
 }
@@ -75,11 +72,11 @@ export function useMatchTotals(engine: ReplayEngine, playerIds: string[]): Loada
   const time = useReplay(engine, (s) => s.time)
   const status = useReplay(engine, (s) => s.stats)
   // A string key: callers pass a new array each render.
-  const key = playerIds.join(',')
+  const key = playerIds.join(",")
   return useMemo((): Loadable<MatchTotals> => {
-    if (status !== 'ready') return notReady(status)
+    if (status !== "ready") return notReady(status)
     const total: MatchTotals = { elims: 0, knocks: 0, dealt: 0, taken: 0 }
-    for (const id of key ? key.split(',') : []) {
+    for (const id of key ? key.split(",") : []) {
       const t = engine.statsAt(id, time)
       total.elims += t.elims
       total.knocks += t.knocks

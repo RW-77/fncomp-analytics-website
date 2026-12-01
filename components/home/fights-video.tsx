@@ -21,7 +21,10 @@ const PLAYS_WHERE = "(min-width: 1024px)"
 
 // The fade across (on a wrapper) and down (on the video): two masks on two
 // elements multiply, with no need for mask-composite.
-const fade = (gradient: string): CSSProperties => ({ maskImage: gradient, WebkitMaskImage: gradient })
+const fade = (gradient: string): CSSProperties => ({
+  maskImage: gradient,
+  WebkitMaskImage: gradient,
+})
 const ACROSS = fade("linear-gradient(to right, transparent, #000 42%, #000 94%, transparent)")
 const DOWN = fade("linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent)")
 
@@ -38,7 +41,7 @@ export function FightsVideo({ className }: { className?: string }) {
       if (onScreen && where.matches) {
         video.muted = true
         video.preload = "auto"
-        video.play().catch(() => {})   // blocked autoplay leaves the poster
+        video.play().catch(() => {}) // blocked autoplay leaves the poster
       } else {
         video.pause()
       }
@@ -57,7 +60,16 @@ export function FightsVideo({ className }: { className?: string }) {
 
   return (
     <div aria-hidden className={className} style={ACROSS}>
-      <video ref={ref} muted loop playsInline preload="none" poster={POSTER} className="aspect-[16/10] w-full object-cover" style={DOWN}>
+      <video
+        ref={ref}
+        muted
+        loop
+        playsInline
+        preload="none"
+        poster={POSTER}
+        className="aspect-[16/10] w-full object-cover"
+        style={DOWN}
+      >
         {SOURCES.map((s) => (
           <source key={s.src} src={s.src} type={s.type} />
         ))}

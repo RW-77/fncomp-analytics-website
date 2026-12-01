@@ -35,9 +35,7 @@ export function StandingsChart({ games }: { games: StandingGame[] }) {
   const plotTop = PAD.top
   const plotBottom = VB_H - PAD.bottom
 
-  const standings = games
-    .map((g) => g.standing)
-    .filter((s): s is number => s != null)
+  const standings = games.map((g) => g.standing).filter((s): s is number => s != null)
 
   if (standings.length === 0) {
     return (
@@ -86,7 +84,13 @@ export function StandingsChart({ games }: { games: StandingGame[] }) {
       >
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={plotLeft} y1={y(t)} x2={plotRight} y2={y(t)} stroke="rgba(255,255,255,0.06)" />
+            <line
+              x1={plotLeft}
+              y1={y(t)}
+              x2={plotRight}
+              y2={y(t)}
+              stroke="rgba(255,255,255,0.06)"
+            />
             <text x={plotLeft - 6} y={y(t) + 3} textAnchor="end" fontSize="10" fill="#64748b">
               {ordinal(t)}
             </text>

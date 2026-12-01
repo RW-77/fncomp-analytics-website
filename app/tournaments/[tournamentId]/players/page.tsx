@@ -1,120 +1,59 @@
+import { Suspense } from "react"
 import type { Metadata } from "next"
-import { redirect } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
-import { computeFilteredStats, getMatches, getWeaponIds } from "@/lib/stats"
-import { prisma } from "@/lib/prisma"
 import { tournamentTabMetadata } from "@/lib/seo"
-import { StatFilters } from "@/lib/types"
 import {
-  CUMULATIVE_DAY,
-  DaySelection,
-  compareTournamentRegions,
-  resolveDay,
-  resolveRegion,
-} from "@/lib/tournaments"
+  getInitialPlayerStats,
+  resolveTournamentView,
+  tournamentTabHref,
+} from "@/lib/tournament-view"
 
+import { TournamentTableSkeleton } from "../tournament-table-skeleton"
 import TournamentStatsClient from "../tournamentStatsClient"
 
 type PageProps = {
   params: Promise<{ tournamentId: string }>
-  searchParams: Promise<{ region?: string; day?: string }>
+  searchParams: Promise<{ region?: string | string[]; day?: string | string[] }>
 }
 
-function buildUrl(
-  tournamentId: string,
-  region: string | null,
-  day: DaySelection | null
-): string {
-  const params = new URLSearchParams()
-  if (region) params.set("region", region)
-  if (day !== null) params.set("day", String(day))
-  const query = params.toString()
-  return query
-    ? `/tournaments/${tournamentId}/players?${query}`
-    : `/tournaments/${tournamentId}/players`
-}
-
-export async function generateMetadata({ params }: { params: Promise<{ tournamentId: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ tournamentId: string }>
+}): Promise<Metadata> {
   const { tournamentId } = await params
   return tournamentTabMetadata(tournamentId, "players")
 }
 
-export default async function PlayersPage({ params, searchParams }: PageProps) {
+// The tab's content depends on ?region and ?day, so it renders at request
+// time behind the skeleton; the layout around it is prerendered.
+export default function PlayersPage({ params, searchParams }: PageProps) {
+  return (
+    <Suspense fallback={<TournamentTableSkeleton />}>
+      <Players params={params} searchParams={searchParams} />
+    </Suspense>
+  )
+}
+
+async function Players({ params, searchParams }: PageProps) {
   const { tournamentId } = await params
-  const { region: requestedRegion, day: requestedDay } = await searchParams
+  const { region, day } = await searchParams
+  const view = await resolveTournamentView(tournamentId, region, day)
+  if (!view) notFound()
+  if (!view.canonical) redirect(tournamentTabHref(tournamentId, "players", view))
 
-  const allEventWindows = await prisma.event_windows.findMany({
-    where: { tournament_id: tournamentId },
-    include: { events: true },
-    orderBy: [{ start_time: "asc" }, { day_index: "asc" }],
-  })
-
-  // -- Region resolution --
-
-  const availableRegions = Array.from(
-    new Set(
-      allEventWindows
-        .map((ew) => ew.events?.region_code)
-        .filter((r): r is string => Boolean(r))
-    )
-  ).sort(compareTournamentRegions)
-
-  const effectiveRegion = resolveRegion(requestedRegion, availableRegions)
-  const eventWindowsForRegion = effectiveRegion
-    ? allEventWindows.filter((ew) => ew.events?.region_code === effectiveRegion)
-    : allEventWindows
-
-  // -- Day resolution --
-
-  const availableDays = Array.from(
-    new Set(
-      eventWindowsForRegion
-        .map((ew) => ew.day_index)
-        .filter((d): d is number => d !== null)
-    )
-  ).sort((a, b) => a - b)
-
-  const effectiveDay = resolveDay(requestedDay, availableDays)
-
-  // -- Canonicalize --
-
-  const expectedRegionParam = effectiveRegion ?? undefined
-  const expectedDayParam = effectiveDay === null ? undefined : String(effectiveDay)
-  const isCanonical =
-    requestedRegion === expectedRegionParam && requestedDay === expectedDayParam
-
-  if (!isCanonical) {
-    redirect(buildUrl(tournamentId, effectiveRegion, effectiveDay))
-  }
-
-  // -- Resolve event windows for this view --
-
-  const selectedEventWindows =
-    effectiveDay === null || effectiveDay === CUMULATIVE_DAY
-      ? eventWindowsForRegion
-      : eventWindowsForRegion.filter((ew) => ew.day_index === effectiveDay)
-
-  const selectedEventWindowIds = selectedEventWindows.map((ew) => ew.event_window_id)
-
-  const [matches, weapons] = await Promise.all([
-    getMatches(selectedEventWindowIds),
-    getWeaponIds(selectedEventWindowIds),
-  ])
-
-  const initialFilters: StatFilters = {
-    selectedMatches: matches.map((m) => m.id),
-    weaponTypes: weapons.map((w) => w.id),
-    distanceRange: [0, 400],
-    timeRange: [0, 30],
-  }
-  const initialData = await computeFilteredStats(initialFilters)
+  // Only the opening table is cached; filter changes fetch /api/stats.
+  const { matches, rows } = await getInitialPlayerStats(tournamentId, view.region, view.day)
 
   return (
     <TournamentStatsClient
-      key={`${effectiveRegion ?? "all"}-${effectiveDay ?? "none"}`}
+      key={`${view.region ?? "all"}-${view.day ?? "none"}`}
+      tournamentId={tournamentId}
+      region={view.region}
+      day={view.day}
       matches={matches}
-      weapons={weapons}
-      initialData={initialData}
+      initialData={rows}
     />
   )
 }

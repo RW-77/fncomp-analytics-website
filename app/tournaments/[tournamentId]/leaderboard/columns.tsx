@@ -5,15 +5,8 @@ import { ArrowUpDown } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Flag } from "@/components/common/flag"
+import type { TeamPlayer } from "@/lib/types"
 import { cn } from "@/lib/utils"
-
-// One teammate's identity for rendering a flag next to their name.
-export type TeamPlayer = {
-  epicId: string
-  name: string
-  // Raw fnapi flag token (or null); the Flag component maps it to an icon.
-  flag: string | null
-}
 
 export type LeaderboardRow = {
   // Stable identity for row selection; carried on the row, not rendered.
@@ -47,7 +40,7 @@ function SortableHeader({
         "h-auto min-h-8 w-full justify-center gap-1 px-2 py-1 text-center text-[14px] leading-tight tracking-tight whitespace-normal hover:bg-transparent",
         sorted
           ? "text-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
-          : "text-slate-400 hover:text-white"
+          : "text-slate-400 hover:text-white",
       )}
     >
       <span>{label}</span>
@@ -101,8 +94,7 @@ export const leaderboardColumns: ColumnDef<LeaderboardRow>[] = [
     // Break points ties by total eliminations (higher = better), matching the
     // official leaderboard order and how the standings rank is computed.
     sortingFn: (a, b) =>
-      a.original.points - b.original.points ||
-      a.original.kills - b.original.kills,
+      a.original.points - b.original.points || a.original.kills - b.original.kills,
     header: ({ column }) => (
       <SortableHeader
         label="Points"

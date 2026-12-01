@@ -4,31 +4,12 @@ import { useCallback, useMemo, useState, useTransition } from "react"
 
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/common/data-table"
+import type { LeaderboardData } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-import { leaderboardColumns, type LeaderboardRow, type TeamPlayer } from "./columns"
+import { leaderboardColumns, type LeaderboardRow } from "./columns"
 import { TeamDetailPanel, type TeamDetail } from "./team-detail-panel"
 import type { StandingGame } from "./standings-chart"
-
-type PerMatch = {
-  points: number
-  win: number
-  kills: number
-  placement: number | null
-  matchId: string | null
-} | null
-
-export type LeaderboardData = {
-  matchCount: number
-  teams: {
-    teamId: string
-    name: string
-    // Per-teammate identities (name + flag) for rendering flags next to names.
-    players: TeamPlayer[]
-    // Results aligned to the global match order; null where the team didn't play.
-    perMatch: PerMatch[]
-  }[]
-}
 
 // "cumulative" = all matches; a number = standings after that match (1-based).
 type Selection = "cumulative" | number
@@ -48,7 +29,15 @@ function snapshot(data: LeaderboardData, upTo: number): LeaderboardRow[] {
         kills += m.kills
         matches += 1
       }
-      return { teamId: team.teamId, team: team.name, players: team.players, points, wins, kills, matches }
+      return {
+        teamId: team.teamId,
+        team: team.name,
+        players: team.players,
+        points,
+        wins,
+        kills,
+        matches,
+      }
     })
     .filter((row) => row.matches > 0)
 
@@ -137,10 +126,7 @@ export function LeaderboardClient({ data }: { data: LeaderboardData }) {
 
   // Switching matches recomputes the whole table; run it as a non-urgent
   // transition so the click stays responsive.
-  const selectMatch = useCallback(
-    (next: Selection) => startTransition(() => setSelected(next)),
-    []
-  )
+  const selectMatch = useCallback((next: Selection) => startTransition(() => setSelected(next)), [])
 
   return (
     // Filters span the top row; the table and panel share the second row, whose
@@ -200,7 +186,7 @@ function MatchButton({
         "h-9 rounded-md px-4 text-xs shadow-none",
         active
           ? "border-0 bg-[var(--accent-gold)] font-semibold text-[var(--accent-gold-fg)] hover:bg-[var(--accent-gold-strong)] dark:bg-[var(--accent-gold)] dark:hover:bg-[var(--accent-gold-strong)]"
-          : "border-white/[0.08] bg-transparent font-medium text-slate-400 hover:bg-white/[0.06] hover:text-slate-200"
+          : "border-white/[0.08] bg-transparent font-medium text-slate-400 hover:bg-white/[0.06] hover:text-slate-200",
       )}
     >
       {children}

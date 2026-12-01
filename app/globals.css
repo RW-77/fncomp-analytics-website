@@ -62,11 +62,11 @@
      used inside them. */
   --app-bg: #111112;
   --panel: #18181a;
-  --panel-raised: #212124;    /* table headers, fields, the Viewing-as band */
-  --panel-selected: #29292c;  /* hovered and selected rows */
-  --panel-inset: #0f0f10;     /* fields sunk into a panel */
-  --panel-line: #2e2e32;      /* rules and the timeline rail */
-  --panel-control: #44444a;   /* outlined button borders */
+  --panel-raised: #212124; /* table headers, fields, the Viewing-as band */
+  --panel-selected: #29292c; /* hovered and selected rows */
+  --panel-inset: #0f0f10; /* fields sunk into a panel */
+  --panel-line: #2e2e32; /* rules and the timeline rail */
+  --panel-control: #44444a; /* outlined button borders */
 
   /* Page frame: full width and left-aligned, with this margin on each side
      (16px on phones up to 40px on wide screens). See the page-x utility. */
@@ -139,20 +139,56 @@
 
 /* A text caret's blink (the homepage typewriter). */
 @keyframes caret-blink {
-  50% { opacity: 0; }
+  50% {
+    opacity: 0;
+  }
 }
 @utility animate-caret-blink {
   animation: caret-blink 1s steps(1) infinite;
 }
 
+/*
+ * The players table while a filter change loads (components/common/data-table.tsx):
+ * a gold line sweeps under each affected column's header, and a cell whose
+ * value changed when the new rows land flashes gold back to its own color.
+ * The flash runs on the cell's descendants too, since each sets its own color.
+ */
+@keyframes stat-loading-bar {
+  from {
+    left: -40%;
+  }
+  to {
+    left: 100%;
+  }
+}
+.stat-loading-bar {
+  animation: stat-loading-bar 1s ease-in-out infinite;
+}
+@keyframes stat-flash {
+  from {
+    color: var(--accent-gold);
+  }
+}
+.stat-flash,
+.stat-flash * {
+  animation: stat-flash 0.9s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stat-loading-bar {
+    animation: none;
+    left: 0;
+    width: 100%;
+    opacity: 0.6;
+  }
+  .stat-flash,
+  .stat-flash * {
+    animation: none;
+  }
+}
+
 /* Gold gradient text with a soft glow — used for the hero title accent word. */
 @utility text-gradient-gold {
-  background-image: linear-gradient(
-    92deg,
-    #f4e4b0 0%,
-    var(--accent-gold) 45%,
-    #c9a44e 100%
-  );
+  background-image: linear-gradient(92deg, #f4e4b0 0%, var(--accent-gold) 45%, #c9a44e 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;

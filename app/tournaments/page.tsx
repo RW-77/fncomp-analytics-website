@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { cacheLife, cacheTag } from "next/cache"
 
 import { getTournamentImagePath } from "@/lib/event-images"
 import { prisma } from "@/lib/prisma"
@@ -11,10 +12,6 @@ import {
 } from "@/lib/tournaments"
 
 import { TournamentGrid } from "./tournament-grid"
-
-// Statically generate the list and regenerate at most once an hour (ISR). The
-// set of tournaments only changes on ingestion, not per request.
-export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: "FNCS Tournaments",
@@ -58,7 +55,7 @@ type TournamentCard = {
 function buildTournamentUrl(
   tournamentId: string,
   region: string | null,
-  day: DaySelection | null
+  day: DaySelection | null,
 ): string {
   const params = new URLSearchParams()
   if (region) {
@@ -75,8 +72,16 @@ function buildTournamentUrl(
  * Loads everything the tournaments list needs in two queries and assembles one
  * card per tournament. The shape of each card matches what the UI renders, so
  * the page below stays presentational.
+ *
+ * Cached under "tournaments", which the ETL revalidates when it adds a
+ * tournament or ingests a match, so the prerendered list is never behind;
+ * hours is only the backstop.
  */
 async function getTournamentCards(): Promise<TournamentCard[]> {
+  "use cache"
+  cacheTag("tournaments")
+  cacheLife("hours")
+
   const [tournaments, eventWindows] = await Promise.all([
     prisma.tournaments.findMany(),
     prisma.event_windows.findMany({
@@ -96,35 +101,34 @@ async function getTournamentCards(): Promise<TournamentCard[]> {
   const cards: TournamentCard[] = []
 
   for (const tournament of tournaments) {
-    const tournamentEventWindows =
-      eventWindowsByTournament.get(tournament.tournament_id) ?? []
+    const tournamentEventWindows = eventWindowsByTournament.get(tournament.tournament_id) ?? []
     if (tournamentEventWindows.length === 0) continue
 
     const regions = Array.from(
       new Set(
         tournamentEventWindows
           .map((eventWindow) => eventWindow.events?.region_code)
-          .filter((region): region is string => Boolean(region))
-      )
+          .filter((region): region is string => Boolean(region)),
+      ),
     ).sort(compareTournamentRegions)
 
     const firstEventWithImage = tournamentEventWindows.find(
-      (eventWindow) => eventWindow.events?.image_key
+      (eventWindow) => eventWindow.events?.image_key,
     )
     const imageKey = firstEventWithImage?.events?.image_key ?? null
 
     const effectiveRegion = resolveRegion(undefined, regions)
     const eventWindowsForDefaultView = effectiveRegion
       ? tournamentEventWindows.filter(
-          (eventWindow) => eventWindow.events?.region_code === effectiveRegion
+          (eventWindow) => eventWindow.events?.region_code === effectiveRegion,
         )
       : tournamentEventWindows
     const availableDays = Array.from(
       new Set(
         eventWindowsForDefaultView
           .map((eventWindow) => eventWindow.day_index)
-          .filter((dayIndex): dayIndex is number => dayIndex !== null)
-      )
+          .filter((dayIndex): dayIndex is number => dayIndex !== null),
+      ),
     ).sort((left, right) => left - right)
     const effectiveDay = resolveDay(undefined, availableDays)
     const href = buildTournamentUrl(tournament.tournament_id, effectiveRegion, effectiveDay)
@@ -145,20 +149,17 @@ async function getTournamentCards(): Promise<TournamentCard[]> {
       startTime: startTimes.length
         ? new Date(Math.min(...startTimes.map((d) => d.getTime())))
         : null,
-      endTime: endTimes.length
-        ? new Date(Math.max(...endTimes.map((d) => d.getTime())))
-        : null,
+      endTime: endTimes.length ? new Date(Math.max(...endTimes.map((d) => d.getTime()))) : null,
       totalMatches: eventWindowsForDefaultView.reduce(
         (sum, eventWindow) => sum + eventWindow.total_matches,
-        0
+        0,
       ),
     })
   }
 
   // Most-recent first; tournaments with no start time sink to the bottom.
   return cards.sort(
-    (left, right) =>
-      (right.startTime?.getTime() ?? 0) - (left.startTime?.getTime() ?? 0)
+    (left, right) => (right.startTime?.getTime() ?? 0) - (left.startTime?.getTime() ?? 0),
   )
 }
 

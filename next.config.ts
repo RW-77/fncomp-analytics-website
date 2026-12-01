@@ -1,8 +1,10 @@
-import type { NextConfig } from "next";
-import { createMDX } from "fumadocs-mdx/next";
+import type { NextConfig } from "next"
+import { createMDX } from "fumadocs-mdx/next"
 
-const nextConfig: NextConfig = { };
+const nextConfig: NextConfig = {
+  cacheComponents: true,
+}
 
-const withMDX = createMDX();
+const withMDX = createMDX()
 
-export default withMDX(nextConfig);
+export default withMDX(nextConfig)

@@ -20,7 +20,9 @@ export function SectionHeading({
       <h2
         className={cn(
           "font-[family-name:var(--font-sora)] font-bold tracking-[-0.02em] text-white",
-          size === "lg" ? "text-4xl sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]" : "text-3xl sm:text-4xl",
+          size === "lg"
+            ? "text-4xl sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]"
+            : "text-3xl sm:text-4xl",
         )}
       >
         {title}

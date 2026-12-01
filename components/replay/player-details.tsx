@@ -1,37 +1,46 @@
-'use client'
+"use client"
 
-import { Plus, Shield } from 'lucide-react'
-import type { PlayerVitals, ReplayEngine } from '@/lib/replay/engine'
-import type { PlayerSkin } from '@/lib/replay/match-data'
-import { useMatchTotals, useReplay } from '@/lib/replay/use-replay'
-import { DetailsHeader } from '@/components/replay/details-header'
-import { MatchTotalsView } from '@/components/replay/match-totals'
-import { PlayerInventory } from '@/components/replay/player-inventory'
-import { SkinIcon } from '@/components/replay/skin-icon'
-import { cn } from '@/lib/utils'
+import { Plus, Shield } from "lucide-react"
+import type { PlayerVitals, ReplayEngine } from "@/lib/replay/engine"
+import type { PlayerSkin } from "@/lib/replay/types"
+import { useMatchTotals, useReplay } from "@/lib/replay/use-replay"
+import { DetailsHeader } from "@/components/replay/details-header"
+import { MatchTotalsView } from "@/components/replay/match-totals"
+import { PlayerInventory } from "@/components/replay/player-inventory"
+import { SkinIcon } from "@/components/replay/skin-icon"
+import { cn } from "@/lib/utils"
 
 // Alive / Knocked / Eliminated, from the replay's live state.
-export function playerStatus(state: PlayerVitals | undefined): { label: string; className: string } {
-  if (!state) return { label: '—', className: 'text-slate-500' }
-  if (!state.alive) return { label: 'Eliminated', className: 'text-red-400' }
-  if (state.knocked) return { label: 'Knocked', className: 'text-orange-400' }
-  return { label: 'Alive', className: 'text-green-400' }
+export function playerStatus(state: PlayerVitals | undefined): {
+  label: string
+  className: string
+} {
+  if (!state) return { label: "—", className: "text-slate-500" }
+  if (!state.alive) return { label: "Eliminated", className: "text-red-400" }
+  if (state.knocked) return { label: "Knocked", className: "text-orange-400" }
+  return { label: "Alive", className: "text-green-400" }
 }
 
 // Bar colors, sampled from the in-game replay HUD. A knocked player's health
 // bar turns red (their shield, if any, still shows).
-const SHIELD_COLOR = '#4299ED'
-const HEALTH_COLOR = '#58CE4B'
-const KNOCKED_COLOR = '#E4403F'
-const TRACK_COLOR = '#0D0F26'
+const SHIELD_COLOR = "#4299ED"
+const HEALTH_COLOR = "#58CE4B"
+const KNOCKED_COLOR = "#E4403F"
+const TRACK_COLOR = "#0D0F26"
 const VITAL_MAX = 100
 
 // Shield over health: flat, square bars with the icon and "value | max"
 // inside, like the in-game replay HUD. Kept shorter than an inventory tile
 // (17 + 2 + 17 px against 44). Nothing for an eliminated player.
-export function VitalBars({ state, compact = false }: { state: PlayerVitals | undefined; compact?: boolean }) {
+export function VitalBars({
+  state,
+  compact = false,
+}: {
+  state: PlayerVitals | undefined
+  compact?: boolean
+}) {
   if (!state || !state.alive) return null
-  const icon = compact ? 'size-2.5' : 'size-3'
+  const icon = compact ? "size-2.5" : "size-3"
   return (
     <div className="grid gap-0.5">
       <VitalBar
@@ -72,18 +81,21 @@ function VitalBar({
       aria-valuemin={0}
       aria-valuemax={VITAL_MAX}
       aria-valuenow={value}
-      className={cn('relative overflow-hidden', compact ? 'h-[13px]' : 'h-[17px]')}
+      className={cn("relative overflow-hidden", compact ? "h-[13px]" : "h-[17px]")}
       style={{ background: TRACK_COLOR }}
     >
       {/* the width eases between the ~4/s updates so the bar moves smoothly */}
       <span
         className="absolute inset-y-0 left-0 transition-[width] duration-300 ease-linear"
-        style={{ width: `${Math.max(0, Math.min(100, (value / VITAL_MAX) * 100))}%`, background: color }}
+        style={{
+          width: `${Math.max(0, Math.min(100, (value / VITAL_MAX) * 100))}%`,
+          background: color,
+        }}
       />
       <span
         className={cn(
-          'relative flex h-full items-center gap-1 px-1.5 font-semibold leading-none tabular-nums text-white',
-          compact ? 'text-[10px]' : 'text-[11px]',
+          "relative flex h-full items-center gap-1 px-1.5 font-semibold leading-none tabular-nums text-white",
+          compact ? "text-[10px]" : "text-[11px]",
         )}
       >
         {icon}
@@ -114,7 +126,7 @@ export function PlayerDetails({
   pickaxe: PlayerSkin | undefined
   teamLabel: string
   onClose: () => void
-  onGoToTeam?: () => void                 // opens the player's team (and views as it)
+  onGoToTeam?: () => void // opens the player's team (and views as it)
 }) {
   const state = useReplay(engine, (s) => s.vitals[playerId])
   const status = playerStatus(state)
@@ -143,7 +155,8 @@ export function PlayerDetails({
 
       <section className="grid gap-2">
         <h3 className="flex items-baseline justify-between text-sm font-medium text-slate-400">
-          Status <span className={cn('text-sm font-semibold', status.className)}>{status.label}</span>
+          Status{" "}
+          <span className={cn("text-sm font-semibold", status.className)}>{status.label}</span>
         </h3>
         <VitalBars state={state} />
         <div className="mt-1">

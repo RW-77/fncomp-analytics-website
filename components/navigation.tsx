@@ -29,7 +29,7 @@ export function Navigation() {
           "flex h-14 items-center gap-[1.6rem] sm:gap-[2.8rem]",
           // Everywhere else, the shared page frame, so the logo lines up
           // with the page's content.
-          fullBleed || docs ? "px-4" : "page-x"
+          fullBleed || docs ? "px-4" : "page-x",
         )}
       >
         <Link href="/" className="flex min-w-0 items-center gap-0.5">
@@ -61,7 +61,7 @@ export function Navigation() {
                 href={item.href}
                 className={cn(
                   "rounded-md px-1 py-1.5 text-base font-semibold transition-colors",
-                  isActive ? "text-white" : "text-slate-400 hover:text-slate-200"
+                  isActive ? "text-white" : "text-slate-400 hover:text-slate-200",
                 )}
               >
                 {item.label}

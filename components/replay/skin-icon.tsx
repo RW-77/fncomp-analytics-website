@@ -1,8 +1,8 @@
-'use client'
+"use client"
 
-import { User } from 'lucide-react'
-import type { PlayerSkin } from '@/lib/replay/match-data'
-import { cn } from '@/lib/utils'
+import { User } from "lucide-react"
+import type { PlayerSkin } from "@/lib/replay/types"
+import { cn } from "@/lib/utils"
 
 // A player's outfit icon: a small square image, the skin's name on hover. The
 // catalog's icons have transparent backgrounds, so the image sits straight on
@@ -15,13 +15,16 @@ export function SkinIcon({
   className,
 }: {
   skin: PlayerSkin | undefined
-  size?: number          // css px, square
+  size?: number // css px, square
   className?: string
 }) {
   if (!skin?.imageUrl) {
     return (
       <span
-        className={cn('grid shrink-0 place-items-center rounded-[3px] bg-white/[0.06] text-slate-500', className)}
+        className={cn(
+          "grid shrink-0 place-items-center rounded-[3px] bg-white/[0.06] text-slate-500",
+          className,
+        )}
         style={{ width: size, height: size }}
         title={skin?.name ?? undefined}
         aria-hidden
@@ -36,13 +39,13 @@ export function SkinIcon({
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={skin.imageUrl}
-      alt={skin.name ?? ''}
+      alt={skin.name ?? ""}
       title={skin.name ?? undefined}
       width={size}
       height={size}
       loading="lazy"
       decoding="async"
-      className={cn('shrink-0 object-contain', className)}
+      className={cn("shrink-0 object-contain", className)}
     />
   )
 }

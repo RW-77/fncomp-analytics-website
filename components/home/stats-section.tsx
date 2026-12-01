@@ -5,7 +5,7 @@ import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import type { StatsDemo, StatsDemoPlayer } from "@/lib/home"
+import type { StatsDemo, StatsDemoPlayer } from "@/lib/types"
 import { SliderRange } from "@/components/common/slider-range"
 import { SectionHeading } from "@/components/home/section-heading"
 import { StepItem } from "@/components/home/step-item"
@@ -15,12 +15,12 @@ type Filter = { distance: Range; time: Range }
 type SortKey = "elims" | "knocks" | "damage" | "contribution"
 type Question = { title: string; body: string; filter: Filter; sort: SortKey }
 
-const MAX_DISTANCE = 300   // m; the data caps distances here
-const SHOWN = 8            // of the players sent (the elims and contribution leaders)
-const ROW = 41             // px, a players-tab row
-const DWELL = 2500         // ms each question stays up while it plays by itself
-const FIRST_DWELL = 600    // ms the first stays up, so it moves on soon after it scrolls into view
-const TWEEN = 450          // ms the sliders take to move to a question's ranges
+const MAX_DISTANCE = 300 // m; the data caps distances here
+const SHOWN = 8 // of the players sent (the elims and contribution leaders)
+const ROW = 41 // px, a players-tab row
+const DWELL = 2500 // ms each question stays up while it plays by itself
+const FIRST_DWELL = 600 // ms the first stays up, so it moves on soon after it scrolls into view
+const TWEEN = 450 // ms the sliders take to move to a question's ranges
 
 // The players tab's names for them. Knocks hide on phones, for room.
 const COLUMNS: { key: SortKey; label: string; phones?: false }[] = [
@@ -37,11 +37,36 @@ function questions(games: number, maxTime: number): Question[] {
   const allGame: Range = [0, maxTime]
   const closeRange: Range = [0, 30]
   return [
-    { title: "Comprehensive", body: `Who had the highest fragging output across all ${games} games?`, filter: { distance: everywhere, time: allGame }, sort: "contribution" },
-    { title: "Close-range midgame", body: "Who was the most valuable player in midgame fights?", filter: { distance: closeRange, time: [2, 12] }, sort: "damage" },
-    { title: "Surge", body: "Who are the best long-distance surge getters?", filter: { distance: [75, MAX_DISTANCE], time: allGame }, sort: "damage" },
-    { title: "Lategame", body: "Which players pop off in the later zones?", filter: { distance: everywhere, time: [maxTime - 8, maxTime] }, sort: "elims" },
-    { title: "Off spawn", body: "Which players fought off spawn the most?", filter: { distance: closeRange, time: [0, 3] }, sort: "damage" },
+    {
+      title: "Comprehensive",
+      body: `Who had the highest fragging output across all ${games} games?`,
+      filter: { distance: everywhere, time: allGame },
+      sort: "contribution",
+    },
+    {
+      title: "Close-range midgame",
+      body: "Who was the most valuable player in midgame fights?",
+      filter: { distance: closeRange, time: [2, 12] },
+      sort: "damage",
+    },
+    {
+      title: "Surge",
+      body: "Who are the best long-distance surge getters?",
+      filter: { distance: [75, MAX_DISTANCE], time: allGame },
+      sort: "damage",
+    },
+    {
+      title: "Lategame",
+      body: "Which players pop off in the later zones?",
+      filter: { distance: everywhere, time: [maxTime - 8, maxTime] },
+      sort: "elims",
+    },
+    {
+      title: "Off spawn",
+      body: "Which players fought off spawn the most?",
+      filter: { distance: closeRange, time: [0, 3] },
+      sort: "damage",
+    },
   ]
 }
 
@@ -52,22 +77,34 @@ type Totals = { name: string; elims: number; knocks: number; damage: number; con
 // it, as on the players tab.
 function totals(player: StatsDemoPlayer, { distance, time }: Filter): Totals {
   const inTime = (when: number) => when / 2 >= time[0] && when / 2 < time[1]
-  const within = (when: number, step: number) => inTime(when) && step * 5 >= distance[0] && step * 5 <= distance[1]
+  const within = (when: number, step: number) =>
+    inTime(when) && step * 5 >= distance[0] && step * 5 <= distance[1]
   let elims = 0
   let knocks = 0
   let damage = 0
   let contribution = 0
-  for (let i = 0; i < player.elims.length; i += 2) if (within(player.elims[i], player.elims[i + 1])) elims++
-  for (let i = 0; i < player.knocks.length; i += 2) if (within(player.knocks[i], player.knocks[i + 1])) knocks++
-  for (let i = 0; i < player.damage.length; i += 3) if (within(player.damage[i], player.damage[i + 1])) damage += player.damage[i + 2]
-  for (let i = 0; i < player.contribution.length; i += 2) if (inTime(player.contribution[i])) contribution += player.contribution[i + 1]
+  for (let i = 0; i < player.elims.length; i += 2)
+    if (within(player.elims[i], player.elims[i + 1])) elims++
+  for (let i = 0; i < player.knocks.length; i += 2)
+    if (within(player.knocks[i], player.knocks[i + 1])) knocks++
+  for (let i = 0; i < player.damage.length; i += 3)
+    if (within(player.damage[i], player.damage[i + 1])) damage += player.damage[i + 2]
+  for (let i = 0; i < player.contribution.length; i += 2)
+    if (inTime(player.contribution[i])) contribution += player.contribution[i + 1]
   return { name: player.name, elims, knocks, damage, contribution }
 }
 
 // Players ranked by `sort`; elims, then damage, then name break ties.
-function rank(players: StatsDemoPlayer[], filter: Filter, sort: SortKey): Map<string, Totals & { rank: number }> {
+function rank(
+  players: StatsDemoPlayer[],
+  filter: Filter,
+  sort: SortKey,
+): Map<string, Totals & { rank: number }> {
   const rows = players.map((p) => totals(p, filter))
-  rows.sort((a, b) => b[sort] - a[sort] || b.elims - a.elims || b.damage - a.damage || a.name.localeCompare(b.name))
+  rows.sort(
+    (a, b) =>
+      b[sort] - a[sort] || b.elims - a.elims || b.damage - a.damage || a.name.localeCompare(b.name),
+  )
   return new Map(rows.map((row, i) => [row.name, { ...row, rank: i }]))
 }
 
@@ -105,7 +142,7 @@ export function StatsSection({ demo }: { demo: StatsDemo }) {
   const progress = useRef<HTMLSpanElement>(null)
   const section = useRef<HTMLElement>(null)
   const onScreen = useRef(false)
-  const advanced = useRef(false)   // has it moved past the first question yet
+  const advanced = useRef(false) // has it moved past the first question yet
 
   const ranked = useMemo(() => rank(demo.players, filter, sort), [demo.players, filter, sort])
   // The arrows compare each player's place against the whole event, by the same stat
@@ -125,8 +162,14 @@ export function StatsSection({ demo }: { demo: StatsDemo }) {
         const ease = 1 - (1 - t) ** 3
         const at = (a: number, b: number) => a + (b - a) * ease
         setFilter({
-          distance: [roundTo(at(from.distance[0], to.distance[0]), 5), roundTo(at(from.distance[1], to.distance[1]), 5)],
-          time: [roundTo(at(from.time[0], to.time[0]), 0.5), roundTo(at(from.time[1], to.time[1]), 0.5)],
+          distance: [
+            roundTo(at(from.distance[0], to.distance[0]), 5),
+            roundTo(at(from.distance[1], to.distance[1]), 5),
+          ],
+          time: [
+            roundTo(at(from.time[0], to.time[0]), 0.5),
+            roundTo(at(from.time[1], to.time[1]), 0.5),
+          ],
         })
         if (t < 1) tween.current = requestAnimationFrame(step)
       }
@@ -150,12 +193,12 @@ export function StatsSection({ demo }: { demo: StatsDemo }) {
     let frame = requestAnimationFrame(function tick(now) {
       if (onScreen.current && !document.hidden) elapsed += now - last
       last = now
-      if (progress.current) progress.current.style.transform = `scaleX(${Math.min(1, elapsed / dwell)})`
+      if (progress.current)
+        progress.current.style.transform = `scaleX(${Math.min(1, elapsed / dwell)})`
       if (elapsed >= dwell) {
         advanced.current = true
         show((question + 1) % qs.length)
-      }
-      else frame = requestAnimationFrame(tick)
+      } else frame = requestAnimationFrame(tick)
     })
     return () => cancelAnimationFrame(frame)
   }, [playing, question, qs.length, show])
@@ -163,7 +206,10 @@ export function StatsSection({ demo }: { demo: StatsDemo }) {
   useEffect(() => {
     const el = section.current
     if (!el) return
-    const observer = new IntersectionObserver(([entry]) => (onScreen.current = entry.isIntersecting), { threshold: 0.3 })
+    const observer = new IntersectionObserver(
+      ([entry]) => (onScreen.current = entry.isIntersecting),
+      { threshold: 0.3 },
+    )
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
@@ -231,7 +277,12 @@ export function StatsSection({ demo }: { demo: StatsDemo }) {
             <div className="border-b border-white/[0.06] px-4 py-4 text-lg font-semibold text-[var(--accent-gold)]">
               {demo.title}
             </div>
-            <div className={cn(GRID, "h-10 items-center bg-[var(--panel-raised)] text-[14px] tracking-tight")}>
+            <div
+              className={cn(
+                GRID,
+                "h-10 items-center bg-[var(--panel-raised)] text-[14px] tracking-tight",
+              )}
+            >
               <span className="text-slate-400">#</span>
               <span className="text-slate-400">Player</span>
               {COLUMNS.map((c) => (
@@ -246,7 +297,9 @@ export function StatsSection({ demo }: { demo: StatsDemo }) {
                   className={cn(
                     "cursor-pointer text-right leading-tight",
                     c.phones === false && "hidden sm:block",
-                    sort === c.key ? "text-[var(--accent-gold)]" : "text-slate-400 hover:text-white",
+                    sort === c.key
+                      ? "text-[var(--accent-gold)]"
+                      : "text-slate-400 hover:text-white",
                   )}
                 >
                   {c.label}
@@ -275,7 +328,12 @@ export function StatsSection({ demo }: { demo: StatsDemo }) {
                     <span className="truncate text-white">
                       {p.name}
                       {moved !== 0 && (
-                        <span className={cn("ml-2 text-xs tabular-nums", moved > 0 ? "text-primary" : "text-red-400")}>
+                        <span
+                          className={cn(
+                            "ml-2 text-xs tabular-nums",
+                            moved > 0 ? "text-primary" : "text-red-400",
+                          )}
+                        >
                           {moved > 0 ? "▲" : "▼"}
                           {Math.abs(moved)}
                         </span>
@@ -283,8 +341,12 @@ export function StatsSection({ demo }: { demo: StatsDemo }) {
                     </span>
                     <span className="text-right tabular-nums">{row.elims}</span>
                     <span className="hidden text-right tabular-nums sm:block">{row.knocks}</span>
-                    <span className="text-right tabular-nums">{row.damage.toLocaleString("en-US")}</span>
-                    <span className="text-right tabular-nums">{row.contribution.toLocaleString("en-US")}</span>
+                    <span className="text-right tabular-nums">
+                      {row.damage.toLocaleString("en-US")}
+                    </span>
+                    <span className="text-right tabular-nums">
+                      {row.contribution.toLocaleString("en-US")}
+                    </span>
                   </li>
                 )
               })}

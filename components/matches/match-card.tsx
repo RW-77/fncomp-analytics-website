@@ -48,7 +48,9 @@ export function MatchCard({ card, map }: { card: MatchCardData; map: MapAssets |
             <Trophy className="mt-0.5 size-3.5 shrink-0 text-slate-500" aria-hidden />
             <div className="flex min-w-0 flex-col text-sm font-semibold leading-snug text-slate-100">
               {card.winner.map((name) => (
-                <span key={name} className="truncate">{name}</span>
+                <span key={name} className="truncate">
+                  {name}
+                </span>
               ))}
             </div>
           </div>
@@ -58,16 +60,19 @@ export function MatchCard({ card, map }: { card: MatchCardData; map: MapAssets |
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-slate-400">
           {card.durationS !== null && (
             <span className="inline-flex items-center gap-1" title="Length">
-              <Clock className="size-3.5" aria-hidden />{formatClock(card.durationS)}
+              <Clock className="size-3.5" aria-hidden />
+              {formatClock(card.durationS)}
             </span>
           )}
           {card.playerCount !== null && (
             <span className="inline-flex items-center gap-1" title="Players">
-              <Users className="size-3.5" aria-hidden />{card.playerCount}
+              <Users className="size-3.5" aria-hidden />
+              {card.playerCount}
             </span>
           )}
           <span className="inline-flex items-center gap-1" title="Eliminations">
-            <Crosshair className="size-3.5" aria-hidden />{card.elims} elims
+            <Crosshair className="size-3.5" aria-hidden />
+            {card.elims} elims
           </span>
         </div>
       </div>
