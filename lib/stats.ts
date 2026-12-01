@@ -272,24 +272,9 @@ export async function getMatches(
   }))
 }
 
-export async function getAllPlayers(
-  matchIds: string[]
-): Promise<Array<{ epicId: string; displayName: string }>> {
-  const players = await prisma.match_players.findMany({
-    where: { match_id: { in: matchIds } },
-    select: { epic_id: true, epic_username: true },
-    distinct: ["epic_id"],
-    orderBy: { epic_username: "asc" },
-  })
-  return players.map((p: { epic_id: string; epic_username: string }) => ({
-    epicId: p.epic_id,
-    displayName: p.epic_username,
-  }))
-}
-
 /**
- * Returns the distinct weapon types across the supplied event windows. Used to
- * drive the Weapons filter on the tournament detail page.
+ * Returns the distinct weapon types across the supplied event windows. Unused
+ * until the players tab has a weapons filter; kept for it.
  */
 export async function getWeaponIds(
   eventWindowIds: string[]

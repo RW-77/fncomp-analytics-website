@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
   if (!view) return NextResponse.json({ error: "Tournament not found" }, { status: 404 })
   if (!view.canonical) return NextResponse.json({ error: "Region or day not in this tournament" }, { status: 400 })
 
-  const { matches, weapons } = await getPlayerFilterOptions(query.tournamentId, view.region, view.day)
+  const { matches } = await getPlayerFilterOptions(query.tournamentId, view.region, view.day)
   const allMatches = matches.map((m) => m.id)
   if (query.matches?.some((id) => !allMatches.includes(id))) {
     return NextResponse.json({ error: "Match not in this view" }, { status: 400 })
@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
   const selectedMatches = query.matches ?? allMatches
   const rows = selectedMatches.length === 0 ? [] : await computeFilteredStats({
     selectedMatches,
-    weaponTypes: weapons.map((w) => w.id),
+    weaponTypes: [],   // no weapons filter on the tab: every weapon counts
     distanceRange: query.distance,
     timeRange: query.time,
   })

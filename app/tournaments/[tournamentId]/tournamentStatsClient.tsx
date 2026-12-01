@@ -125,7 +125,6 @@ interface Props {
   region: string | null
   day: DaySelection | null
   matches: Array<{ id: string; label: string }>
-  weapons: Array<{ id: string; label: string }>
   initialData: PlayerRow[]
 }
 

@@ -4,7 +4,7 @@ import { cacheLife, cacheTag } from "next/cache"
 
 import { prisma } from "@/lib/prisma"
 import { getMatchCards, type MatchCardsData } from "@/lib/replay/match-cards"
-import { computeFilteredStats, getMatches, getWeaponIds } from "@/lib/stats"
+import { computeFilteredStats, getMatches } from "@/lib/stats"
 import { DISTANCE_RANGE, TIME_RANGE } from "@/lib/stats-query"
 import {
   CUMULATIVE_DAY,
@@ -205,10 +205,10 @@ export async function getLeaderboardData(
 
 export type PlayerFilterOptions = {
   matches: { id: string; label: string }[]   // in start order, "Match 1" first
-  weapons: { id: string; label: string }[]
 }
 
-// The players tab's filter choices for a view: its matches and weapon types.
+// The players tab's filter choices for a view: its matches. (It has no
+// weapons filter yet; getWeaponIds in lib/stats.ts is kept for one.)
 export async function getPlayerFilterOptions(
   tournamentId: string,
   region: string | null,
@@ -220,15 +220,15 @@ export async function getPlayerFilterOptions(
   if (view?.shell.finished) cacheLife("max")
   else cacheLife("minutes")
   const eventWindowIds = view?.eventWindowIds ?? []
-  const [matches, weapons] = await Promise.all([getMatches(eventWindowIds), getWeaponIds(eventWindowIds)])
-  return { matches, weapons }
+  return { matches: await getMatches(eventWindowIds) }
 }
 
 export type InitialPlayerStats = PlayerFilterOptions & { rows: PlayerRow[] }
 
-// The players tab's opening table: every match and weapon, the full distance
-// and time ranges. Other filter combinations go through /api/stats, uncached
-// here (the CDN caches each combination's response).
+// The players tab's opening table: every match and weapon (no weapon types
+// means no weapon filter), the full distance and time ranges. Other filter
+// combinations go through /api/stats, uncached here (the CDN caches each
+// combination's response).
 export async function getInitialPlayerStats(
   tournamentId: string,
   region: string | null,
@@ -239,14 +239,14 @@ export async function getInitialPlayerStats(
   const view = await resolvedView(tournamentId, region, day)
   if (view?.shell.finished) cacheLife("max")
   else cacheLife("minutes")
-  const { matches, weapons } = await getPlayerFilterOptions(tournamentId, region, day)
+  const { matches } = await getPlayerFilterOptions(tournamentId, region, day)
   const rows = await computeFilteredStats({
     selectedMatches: matches.map((m) => m.id),
-    weaponTypes: weapons.map((w) => w.id),
+    weaponTypes: [],
     distanceRange: DISTANCE_RANGE,
     timeRange: TIME_RANGE,
   })
-  return { matches, weapons, rows }
+  return { matches, rows }
 }
 
 export async function getTournamentMatchCards(

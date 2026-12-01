@@ -36,7 +36,7 @@ async function Players({ params, searchParams }: PageProps) {
   if (!view.canonical) redirect(tournamentTabHref(tournamentId, "players", view))
 
   // Only the opening table is cached; filter changes fetch /api/stats.
-  const { matches, weapons, rows } = await getInitialPlayerStats(tournamentId, view.region, view.day)
+  const { matches, rows } = await getInitialPlayerStats(tournamentId, view.region, view.day)
 
   return (
     <TournamentStatsClient
@@ -45,7 +45,6 @@ async function Players({ params, searchParams }: PageProps) {
       region={view.region}
       day={view.day}
       matches={matches}
-      weapons={weapons}
       initialData={rows}
     />
   )
