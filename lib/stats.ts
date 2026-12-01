@@ -1,3 +1,5 @@
+import "server-only"
+
 import { prisma } from "@/lib/prisma"
 import type { FilterCapabilities, PlayerRow, StatFilters } from "@/lib/types"
 import type { PlayerEventTimes } from "@/lib/replay/types"

@@ -47,6 +47,7 @@
     "react-konva": "^19.2.1",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
+    "server-only": "^0.0.1",
     "tailwind-merge": "^3.4.0",
     "three": "^0.185.1",
     "use-debounce": "^10.0.6",

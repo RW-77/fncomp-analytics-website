@@ -1,3 +1,5 @@
+import 'server-only'
+
 import { prisma } from '@/lib/prisma'
 import type { ZonePhase } from '@/lib/replay/engine'
 import { getMapAssets, getMatchMetadata, getMatchZones, type MapAssets } from '@/lib/replay/match-data'
