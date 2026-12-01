@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { cacheLife, cacheTag } from "next/cache"
 
 import { getTournamentImagePath } from "@/lib/event-images"
 import { prisma } from "@/lib/prisma"
@@ -11,10 +12,6 @@ import {
 } from "@/lib/tournaments"
 
 import { TournamentGrid } from "./tournament-grid"
-
-// Statically generate the list and regenerate at most once an hour (ISR). The
-// set of tournaments only changes on ingestion, not per request.
-export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: "FNCS Tournaments",
@@ -75,8 +72,16 @@ function buildTournamentUrl(
  * Loads everything the tournaments list needs in two queries and assembles one
  * card per tournament. The shape of each card matches what the UI renders, so
  * the page below stays presentational.
+ *
+ * Cached under "tournaments", which the ETL revalidates when it adds a
+ * tournament or ingests a match, so the prerendered list is never behind;
+ * hours is only the backstop.
  */
 async function getTournamentCards(): Promise<TournamentCard[]> {
+  "use cache"
+  cacheTag("tournaments")
+  cacheLife("hours")
+
   const [tournaments, eventWindows] = await Promise.all([
     prisma.tournaments.findMany(),
     prisma.event_windows.findMany({

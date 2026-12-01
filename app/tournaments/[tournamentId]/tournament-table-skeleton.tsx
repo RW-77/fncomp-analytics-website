@@ -6,8 +6,7 @@ const Skeleton = ({ className, style }: { className?: string; style?: React.CSSP
 
 /**
  * Loading skeleton for the Players stats view (filters row + stats table).
- * Shared by the `loading.tsx` boundaries at both the tournament segment and the
- * players segment so the skeleton shows regardless of entry path.
+ * The <Suspense> fallback for every tab's content while it loads.
  */
 export function TournamentTableSkeleton() {
   return (

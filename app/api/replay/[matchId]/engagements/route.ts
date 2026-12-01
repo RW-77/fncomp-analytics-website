@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 
 import { getMatchEngagements } from "@/lib/replay/match-data"
 
-// Read from S3 on every request: the file appears (or is rebuilt) when the
-// pipeline processes the match, so a cached "not found" would go stale.
-export const dynamic = "force-dynamic"
+// Read from S3 on every request (nothing here is 'use cache'd): the file
+// appears (or is rebuilt) when the pipeline processes the match, so a cached
+// "not found" would go stale.
 
 // The match's engagements file, as the ETL wrote it. 404 until the match has
 // been processed for engagements.

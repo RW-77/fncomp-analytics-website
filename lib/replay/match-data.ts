@@ -3,10 +3,10 @@ import {
     GetObjectCommand,
     NoSuchKey,
 } from '@aws-sdk/client-s3'
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import type { ReplayMapDefinition } from '@/lib/replay/map-projection'
 import type { MatchEngagements } from '@/lib/replay/engagements'
 import type { ZonePhase } from '@/lib/replay/engine'
+import { imageUrl } from '@/lib/images'
 
 const {
     BUCKET_NAME,
@@ -72,7 +72,7 @@ export function placementsByReplayTeam(
 }
 
 // A player's equipped cosmetic (outfit or pickaxe), as the metadata route
-// returns it. imageUrl is a presigned S3 URL (see signImageKeys); null when the
+// returns it. imageUrl comes from imageUrl() in lib/images.ts; null when the
 // cosmetic has no image in the catalog.
 export type PlayerSkin = {
     cosmeticId: string
@@ -93,7 +93,7 @@ export type MatchInventory = {
 }
 
 // An inventory item for display (see getItemCatalog in lib/stats.ts for the
-// categories). imageUrl is presigned; null when the item has no image.
+// categories). imageUrl comes from imageUrl(); null when the item has no image.
 export type ItemInfo = {
     name: string | null
     category: string
@@ -106,51 +106,26 @@ export type ItemInfo = {
 // for every item id in it.
 export type InventoryPayload = MatchInventory & { itemInfo: Record<string, ItemInfo> }
 
-// Icon URLs last long: an icon may first be shown hours into a session (a
-// panel opened late), and the browser only fetches it then.
-const IMAGE_URL_TTL_S = 12 * 3600
-
-// Presigns each distinct S3 key once. Signing is computed locally (no request
-// to S3), so a match's worth of icons is cheap.
-export async function signImageKeys(keys: Iterable<string | null>): Promise<Map<string, string>> {
-    const urls = new Map<string, string>()
-    for (const key of keys) {
-        if (!key || urls.has(key)) continue
-        urls.set(key, await getSignedUrl(
-            s3Client,
-            new GetObjectCommand({ Bucket: BUCKET_NAME, Key: key }),
-            { expiresIn: IMAGE_URL_TTL_S },
-        ))
-    }
-    return urls
-}
-
-// Presigns each player's cosmetic image. Players with the same one share a URL.
-export async function signPlayerSkins(
+// Gives each player's cosmetic its image URL (see imageUrl in lib/images.ts).
+export function withSkinImages(
     skins: Record<string, { cosmeticId: string; name: string | null; imageKey: string | null }>,
-): Promise<Record<string, PlayerSkin>> {
-    const urls = await signImageKeys(Object.values(skins).map((s) => s.imageKey))
-    const signed: Record<string, PlayerSkin> = {}
-    for (const [playerId, skin] of Object.entries(skins)) {
-        signed[playerId] = {
-            cosmeticId: skin.cosmeticId,
-            name: skin.name,
-            imageUrl: skin.imageKey ? urls.get(skin.imageKey) ?? null : null,
-        }
+): Record<string, PlayerSkin> {
+    const out: Record<string, PlayerSkin> = {}
+    for (const [playerId, { cosmeticId, name, imageKey }] of Object.entries(skins)) {
+        out[playerId] = { cosmeticId, name, imageUrl: imageUrl(imageKey) }
     }
-    return signed
+    return out
 }
 
-// Presigns each item's image.
-export async function signItemCatalog(
+// Gives each item its image URL.
+export function withItemImages(
     catalog: Record<string, Omit<ItemInfo, 'imageUrl'> & { imageKey: string | null }>,
-): Promise<Record<string, ItemInfo>> {
-    const urls = await signImageKeys(Object.values(catalog).map((i) => i.imageKey))
-    const signed: Record<string, ItemInfo> = {}
+): Record<string, ItemInfo> {
+    const out: Record<string, ItemInfo> = {}
     for (const [itemId, { imageKey, ...info }] of Object.entries(catalog)) {
-        signed[itemId] = { ...info, imageUrl: imageKey ? urls.get(imageKey) ?? null : null }
+        out[itemId] = { ...info, imageUrl: imageUrl(imageKey) }
     }
-    return signed
+    return out
 }
 
 export async function getMapAssets(
@@ -165,21 +140,27 @@ export async function getMapAssets(
         const defResponse = await s3Client.send(new GetObjectCommand({ Bucket: BUCKET_NAME, Key: definitionKey }))
         if (!defResponse.Body) return null
         const definition = JSON.parse(await defResponse.Body.transformToString()) as ReplayMapDefinition
-        // Served by /api/replay/map-image at a stable, cacheable URL.
-        const imageUrl = `/api/replay/map-image?${new URLSearchParams({ build: versionPath, mode: modeId })}`
-        return { definition, imageUrl }
+        const mapImageUrl = imageUrl(`maps/versions/${versionPath}/${modeId}.webp`)
+        return mapImageUrl ? { definition, imageUrl: mapImageUrl } : null
     } catch (e) {
         if (e instanceof NoSuchKey) return null
         throw e
     }
 }
 
-// A map image's bytes, streamed from S3; null when the version has none.
-export async function getMapImage(versionPath: string, modeId: string): Promise<ReadableStream | null> {
-    const key = `maps/versions/${versionPath}/${modeId}.webp`
+// An image's bytes, streamed from S3, for the /api/images proxy; null when
+// the key has no object. Callers check the key with isImageKey first.
+export async function getImageObject(
+    key: string,
+): Promise<{ body: ReadableStream; contentType: string | undefined; contentLength: number | undefined } | null> {
     try {
         const response = await s3Client.send(new GetObjectCommand({ Bucket: BUCKET_NAME, Key: key }))
-        return response.Body?.transformToWebStream() ?? null
+        if (!response.Body) return null
+        return {
+            body: response.Body.transformToWebStream(),
+            contentType: response.ContentType,
+            contentLength: response.ContentLength,
+        }
     } catch (e) {
         if (e instanceof NoSuchKey) return null
         throw e

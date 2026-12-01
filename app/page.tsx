@@ -6,11 +6,8 @@ import type { Metadata } from "next"
 
 import { getHomeCounters, getLatestReplayHref, getStatsDemo, getVisitorCount } from "@/lib/home"
 
-// Statically generate the homepage and regenerate it at most every 15 minutes
-// (ISR), for the visitor count. The counters, the latest game and the stats
-// demo only change when a match is ingested.
-export const revalidate = 900
-
+// Prerendered: every piece of data is cached (lib/home.ts), the visitor
+// count for 15 minutes and the rest until the ETL ingests a match.
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
 }

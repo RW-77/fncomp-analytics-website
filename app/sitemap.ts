@@ -1,15 +1,18 @@
 import type { MetadataRoute } from "next"
+import { cacheLife, cacheTag } from "next/cache"
 
 import { prisma } from "@/lib/prisma"
 import { SITE_URL } from "@/lib/seo"
 import { source } from "@/lib/source"
 
-// Regenerated at most once an hour, like the tournaments list.
-export const revalidate = 3600
-
 // The site's pages: the fixed ones, every docs page, each tournament's tabs
-// and every match's replay.
+// and every match's replay. Cached under "tournaments" like the tournaments
+// list, so the ETL's revalidation adds new pages at once.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  "use cache"
+  cacheTag("tournaments")
+  cacheLife("hours")
+
   const [tournaments, matches] = await Promise.all([
     prisma.event_windows.findMany({
       where: { tournament_id: { not: null } },

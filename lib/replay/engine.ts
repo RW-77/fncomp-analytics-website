@@ -693,7 +693,7 @@ export class ReplayEngine {
     return next
   }
 
-  // ---- data loading --------------------------------------------------------
+  // data loading
 
   private getFrame(absoluteFrame: number, framesPerChunk: number): Float32Array | null {
     if (absoluteFrame < 0) return null

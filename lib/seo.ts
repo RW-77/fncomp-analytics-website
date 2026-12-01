@@ -1,8 +1,6 @@
-import { cache } from "react"
 import type { Metadata } from "next"
 
-import { prisma } from "@/lib/prisma"
-import { getTournamentDisplayTitle } from "@/lib/tournaments"
+import { getTournamentShell } from "@/lib/tournament-view"
 
 // The site's canonical address and the copy search engines and link previews
 // show for it.
@@ -14,15 +12,11 @@ export const SITE_DESCRIPTION =
   "player stats you can filter by distance and time, tournament leaderboards, and advanced stats like " +
   "true accuracy and damage contribution."
 
-// A tournament's display title, looked up once per request however many
-// pieces of metadata ask for it. null when the tournament doesn't exist.
-export const getTournamentTitle = cache(async (tournamentId: string): Promise<string | null> => {
-  const tournament = await prisma.tournaments.findUnique({
-    where: { tournament_id: tournamentId },
-    select: { title: true },
-  })
-  return tournament ? getTournamentDisplayTitle({ tournament_id: tournamentId, title: tournament.title }) : null
-})
+// A tournament's display title, from its cached shell (tagged
+// tournament:{id}). null when the tournament doesn't exist.
+export async function getTournamentTitle(tournamentId: string): Promise<string | null> {
+  return (await getTournamentShell(tournamentId))?.title ?? null
+}
 
 const TABS = {
   leaderboard: { label: "Leaderboard", about: "team standings, points and placements game by game" },

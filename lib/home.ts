@@ -1,9 +1,16 @@
+import { cacheLife, cacheTag } from "next/cache"
+
 import { prisma } from "@/lib/prisma"
 import { CUMULATIVE_DAY, getTournamentDisplayTitle } from "@/lib/tournaments"
 
 // ============================================================================
 // Homepage
 // ============================================================================
+//
+// The counters, the latest game and the stats demo change only when the ETL
+// ingests a match, so they're cached under the "tournaments" tag it
+// revalidates then, with hours as the backstop. The visitor count comes from
+// Vercel and is refreshed every 15 minutes.
 
 // The hero's counters, all-time across every processed match.
 export type HomeCounters = {
@@ -14,6 +21,9 @@ export type HomeCounters = {
 }
 
 export async function getHomeCounters(): Promise<HomeCounters> {
+  "use cache"
+  cacheTag("tournaments")
+  cacheLife("hours")
   const [[{ players }], eventCounts, eliminations] = await Promise.all([
     prisma.$queryRaw<[{ players: bigint }]>`SELECT COUNT(DISTINCT epic_id) AS players FROM match_players`,
     // Kept per log by the ETL (its event_counts stat); summed here.
@@ -32,6 +42,9 @@ export async function getHomeCounters(): Promise<HomeCounters> {
 // The most recent game with a replay (its timeline is built), for the hero's
 // "Watch the latest game". null before any replay exists.
 export async function getLatestReplayHref(): Promise<string | null> {
+  "use cache"
+  cacheTag("tournaments")
+  cacheLife("hours")
   const match = await prisma.matches.findFirst({
     where: { match_stat_status: { some: { stat_name: "timeline", parser_version: { not: null } } } },
     orderBy: [{ start_time: { sort: "desc", nulls: "last" } }, { match_id: "asc" }],
@@ -48,6 +61,8 @@ export async function getLatestReplayHref(): Promise<string | null> {
 // team's project. null when those aren't set or the request fails, so the
 // page just leaves the count out.
 export async function getVisitorCount(): Promise<number | null> {
+  "use cache"
+  cacheLife({ stale: 300, revalidate: 900, expire: 86400 })
   const token = process.env.VERCEL_ANALYTICS_TOKEN
   const project = process.env.VERCEL_ANALYTICS_PROJECT
   if (!token || !project) return null
@@ -59,7 +74,6 @@ export async function getVisitorCount(): Promise<number | null> {
   try {
     const response = await fetch(`https://api.vercel.com/v1/query/web-analytics/visits/count?${params}`, {
       headers: { Authorization: `Bearer ${token}` },
-      next: { revalidate: 900 },
     })
     if (!response.ok) {
       console.error(`Vercel Web Analytics count failed: ${response.status}`)
@@ -101,6 +115,9 @@ export type StatsDemo = {
 }
 
 export async function getStatsDemo(): Promise<StatsDemo | null> {
+  "use cache"
+  cacheTag("tournaments")
+  cacheLife("hours")
   const [tournament, games, multiDay] = await Promise.all([
     prisma.tournaments.findUnique({ where: { tournament_id: DEMO_TOURNAMENT }, select: { title: true } }),
     prisma.matches.count({ where: { event_windows: { tournament_id: DEMO_TOURNAMENT } } }),

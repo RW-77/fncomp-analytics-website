@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { ChevronDown, Filter } from "lucide-react"
 import { useDebouncedCallback } from "use-debounce"
 
@@ -15,7 +15,8 @@ import {
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/common/data-table"
 import { SliderRange } from "@/components/common/slider-range"
-import { getFilteredStats } from "@/lib/actions"
+import { DISTANCE_RANGE, DISTANCE_STEP, TIME_RANGE, TIME_STEP, statsQueryString } from "@/lib/stats-query"
+import type { DaySelection } from "@/lib/tournaments"
 
 import { columns, PlayerRow } from "./columns"
 
@@ -88,44 +89,54 @@ export function DropdownMenuCheckboxes({
 }
 
 interface Props {
+  tournamentId: string
+  region: string | null
+  day: DaySelection | null
   matches: Array<{ id: string; label: string }>
   weapons: Array<{ id: string; label: string }>
   initialData: PlayerRow[]
 }
 
-export default function TournamentStatsClient({ matches, weapons, initialData }: Props) {
-  const [selectedWeapons] = useState<string[]>(weapons.map((weapon) => weapon.id))
-  const [selectedMatches, setSelectedMatches] = useState<string[]>(matches.map((match) => match.id))
-  const [distanceRange, setDistanceRange] = useState<[number, number]>([0, 400])
-  const [timeRange, setTimeRange] = useState<[number, number]>([0, 30])
+export default function TournamentStatsClient({ tournamentId, region, day, matches, initialData }: Props) {
+  const allMatches = matches.map((match) => match.id)
+  const [selectedMatches, setSelectedMatches] = useState<string[]>(allMatches)
+  const [distanceRange, setDistanceRange] = useState<[number, number]>(DISTANCE_RANGE)
+  const [timeRange, setTimeRange] = useState<[number, number]>(TIME_RANGE)
   const [data, setData] = useState<PlayerRow[]>(initialData)
+  // Only the latest request's rows are shown, however the responses arrive.
+  const latestRequest = useRef(0)
 
   const fetchData = async (
-    newMatches: string[] = selectedMatches,
-    newWeapons: string[] = selectedWeapons,
-    newDistance: [number, number] = distanceRange,
-    newTime: [number, number] = timeRange
+    newMatches: string[],
+    newDistance: [number, number],
+    newTime: [number, number]
   ) => {
-    const rows: PlayerRow[] = await getFilteredStats({
-      selectedMatches: newMatches,
-      weaponTypes: newWeapons,
-      distanceRange: newDistance,
-      timeRange: newTime,
-    })
-    setData(rows)
+    const request = ++latestRequest.current
+    const query = statsQueryString(
+      { tournamentId, region, day, matches: newMatches, distance: newDistance, time: newTime },
+      allMatches
+    )
+    try {
+      const response = await fetch(`/api/stats?${query}`)
+      if (!response.ok) throw new Error(`/api/stats failed: ${response.status}`)
+      const rows: PlayerRow[] = await response.json()
+      if (request === latestRequest.current) setData(rows)
+    } catch (err) {
+      console.error(err)
+    }
   }
 
   const handleMatchesChange = (newMatches: string[]) => {
     setSelectedMatches(newMatches)
-    fetchData(newMatches, selectedWeapons, distanceRange, timeRange)
+    fetchData(newMatches, distanceRange, timeRange)
   }
 
   const debouncedFetchDistance = useDebouncedCallback((newDistance: [number, number]) => {
-    fetchData(selectedMatches, selectedWeapons, newDistance, timeRange)
+    fetchData(selectedMatches, newDistance, timeRange)
   }, 300)
 
   const debouncedFetchTime = useDebouncedCallback((newTime: [number, number]) => {
-    fetchData(selectedMatches, selectedWeapons, distanceRange, newTime)
+    fetchData(selectedMatches, distanceRange, newTime)
   }, 300)
 
   const handleDistanceChange = (newDistance: [number, number]) => {
@@ -157,9 +168,9 @@ export default function TournamentStatsClient({ matches, weapons, initialData }:
           label="Distance"
           value={distanceRange}
           onValueChange={handleDistanceChange}
-          min={0}
-          max={400}
-          step={5}
+          min={DISTANCE_RANGE[0]}
+          max={DISTANCE_RANGE[1]}
+          step={DISTANCE_STEP}
           unit="m"
         />
       </div>
@@ -169,9 +180,9 @@ export default function TournamentStatsClient({ matches, weapons, initialData }:
           label="Time Window"
           value={timeRange}
           onValueChange={handleTimeChange}
-          min={0}
-          max={30}
-          step={0.5}
+          min={TIME_RANGE[0]}
+          max={TIME_RANGE[1]}
+          step={TIME_STEP}
           unit="min"
         />
       </div>

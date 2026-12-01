@@ -785,8 +785,8 @@ async function getTimeAliveByPlayer(filters: StatFilters): Promise<Map<number, n
 
 /**
  * Gets all filtered statistics for all players. Plain async function — the
- * interactive `getFilteredStats` server action (lib/actions.ts) and the
- * server-rendered tournament default view both call into this.
+ * /api/stats route (filter changes) and getInitialPlayerStats (the players
+ * tab's opening table, lib/tournament-view.ts) both call into this.
  */
 export async function computeFilteredStats(filters: StatFilters): Promise<PlayerRow[]> {
   // Fetch all stat types in parallel

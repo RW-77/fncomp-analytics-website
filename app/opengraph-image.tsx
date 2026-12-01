@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises"
 import path from "node:path"
+import { cacheLife } from "next/cache"
 import { ImageResponse } from "next/og"
 
 // The image link previews show for every page (pages without their own):
@@ -23,13 +24,20 @@ async function sora(weight: number): Promise<ArrayBuffer | null> {
   }
 }
 
-export default async function OpengraphImage() {
+// The logo and fonts, loaded once and cached, so the image prerenders.
+async function loadAssets() {
+  "use cache"
+  cacheLife("max")
   const [logo, bold, extraBold] = await Promise.all([
     readFile(path.join(process.cwd(), "public/fnanalytics_logo.png")),
     sora(700),
     sora(800),
   ])
-  const logoSrc = `data:image/png;base64,${logo.toString("base64")}`
+  return { logoSrc: `data:image/png;base64,${logo.toString("base64")}`, bold, extraBold }
+}
+
+export default async function OpengraphImage() {
+  const { logoSrc, bold, extraBold } = await loadAssets()
   const fonts = [
     ...(bold ? [{ name: "Sora", data: bold, weight: 700 as const }] : []),
     ...(extraBold ? [{ name: "Sora", data: extraBold, weight: 800 as const }] : []),

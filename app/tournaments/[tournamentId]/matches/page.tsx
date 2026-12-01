@@ -1,36 +1,16 @@
+import { Suspense } from "react"
 import type { Metadata } from "next"
-import { redirect } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 
-import { prisma } from "@/lib/prisma"
 import { tournamentTabMetadata } from "@/lib/seo"
-import {
-  CUMULATIVE_DAY,
-  DaySelection,
-  compareTournamentRegions,
-  resolveDay,
-  resolveRegion,
-} from "@/lib/tournaments"
-
-import { getMatchCards } from "@/lib/replay/match-cards"
+import { getTournamentMatchCards, resolveTournamentView, tournamentTabHref } from "@/lib/tournament-view"
 import { MatchCard } from "@/components/matches/match-card"
+
+import { TournamentTableSkeleton } from "../tournament-table-skeleton"
 
 type PageProps = {
   params: Promise<{ tournamentId: string }>
-  searchParams: Promise<{ region?: string; day?: string }>
-}
-
-function buildUrl(
-  tournamentId: string,
-  region: string | null,
-  day: DaySelection | null
-): string {
-  const params = new URLSearchParams()
-  if (region) params.set("region", region)
-  if (day !== null) params.set("day", String(day))
-  const query = params.toString()
-  return query
-    ? `/tournaments/${tournamentId}/matches?${query}`
-    : `/tournaments/${tournamentId}/matches`
+  searchParams: Promise<{ region?: string | string[]; day?: string | string[] }>
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ tournamentId: string }> }): Promise<Metadata> {
@@ -38,58 +18,24 @@ export async function generateMetadata({ params }: { params: Promise<{ tournamen
   return tournamentTabMetadata(tournamentId, "matches")
 }
 
-export default async function MatchesPage({ params, searchParams }: PageProps) {
+// The tab's content depends on ?region and ?day, so it renders at request
+// time behind the skeleton; the layout around it is prerendered.
+export default function MatchesPage({ params, searchParams }: PageProps) {
+  return (
+    <Suspense fallback={<TournamentTableSkeleton />}>
+      <Matches params={params} searchParams={searchParams} />
+    </Suspense>
+  )
+}
+
+async function Matches({ params, searchParams }: PageProps) {
   const { tournamentId } = await params
-  const { region: requestedRegion, day: requestedDay } = await searchParams
+  const { region, day } = await searchParams
+  const view = await resolveTournamentView(tournamentId, region, day)
+  if (!view) notFound()
+  if (!view.canonical) redirect(tournamentTabHref(tournamentId, "matches", view))
 
-  const allEventWindows = await prisma.event_windows.findMany({
-    where: { tournament_id: tournamentId },
-    include: { events: true },
-    orderBy: [{ start_time: "asc" }, { day_index: "asc" }],
-  })
-
-  const availableRegions = Array.from(
-    new Set(
-      allEventWindows
-        .map((ew) => ew.events?.region_code)
-        .filter((r): r is string => Boolean(r))
-    )
-  ).sort(compareTournamentRegions)
-
-  const effectiveRegion = resolveRegion(requestedRegion, availableRegions)
-  const eventWindowsForRegion = effectiveRegion
-    ? allEventWindows.filter((ew) => ew.events?.region_code === effectiveRegion)
-    : allEventWindows
-
-  const availableDays = Array.from(
-    new Set(
-      eventWindowsForRegion
-        .map((ew) => ew.day_index)
-        .filter((d): d is number => d !== null)
-    )
-  ).sort((a, b) => a - b)
-
-  const effectiveDay = resolveDay(requestedDay, availableDays)
-
-  const expectedRegionParam = effectiveRegion ?? undefined
-  const expectedDayParam = effectiveDay === null ? undefined : String(effectiveDay)
-  const isCanonical =
-    requestedRegion === expectedRegionParam && requestedDay === expectedDayParam
-
-  if (!isCanonical) {
-    redirect(buildUrl(tournamentId, effectiveRegion, effectiveDay))
-  }
-
-  const selectedEventWindows =
-    effectiveDay === null || effectiveDay === CUMULATIVE_DAY
-      ? eventWindowsForRegion
-      : eventWindowsForRegion.filter((ew) => ew.day_index === effectiveDay)
-
-  const { cards, maps } = await getMatchCards({
-    tournamentId,
-    regionCode: effectiveRegion,
-    eventWindowIds: selectedEventWindows.map((ew) => ew.event_window_id),
-  })
+  const { cards, maps } = await getTournamentMatchCards(tournamentId, view.region, view.day)
 
   if (cards.length === 0) {
     return (
