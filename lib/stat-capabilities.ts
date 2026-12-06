@@ -47,7 +47,7 @@ export const STAT_CAPABILITIES = {
     supportsMatches: true,
     supportsWeaponTypes: false, // shot_attempt_events has weapon_id, not weapon_type
     supportsTimeRange: true,
-    supportsDistanceRange: false, // passing_distance is not a range-to-target
+    supportsDistanceRange: true, // shooter → target distance (null distances drop out of a range)
   },
   reboots: {
     supportsMatches: true,
