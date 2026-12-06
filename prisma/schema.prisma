@@ -49,13 +49,13 @@ model elimination_events {
   recipient_id                                                 Int
   weapon_id                                                    String        @db.VarChar(200)
   weapon_type                                                  String?       @db.VarChar(100)
-  actor_x                                                      Float
-  actor_y                                                      Float
-  actor_z                                                      Float
+  actor_x                                                      Float?
+  actor_y                                                      Float?
+  actor_z                                                      Float?
   recipient_x                                                  Float
   recipient_y                                                  Float
   recipient_z                                                  Float
-  distance                                                     Float
+  distance                                                     Float?
   zone                                                         Int
   match_players_elimination_events_actor_idTomatch_players     match_players @relation("elimination_events_actor_idTomatch_players", fields: [actor_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   matches                                                      matches       @relation(fields: [match_id], references: [match_id], onDelete: Cascade, onUpdate: NoAction)
@@ -107,10 +107,10 @@ model match_players {
   elimination_events_elimination_events_recipient_idTomatch_players              elimination_events[]         @relation("elimination_events_recipient_idTomatch_players")
   fire_weapon_events_fire_weapon_events_actor_idTomatch_players                  fire_weapon_events[]         @relation("fire_weapon_events_actor_idTomatch_players")
   fire_weapon_events_fire_weapon_events_hit_player_idTomatch_players             fire_weapon_events[]         @relation("fire_weapon_events_hit_player_idTomatch_players")
-  matches                                                                        matches                      @relation(fields: [match_id], references: [match_id], onDelete: Cascade, onUpdate: NoAction)
-  match_player_cosmetics                                                         match_player_cosmetics[]
   knock_events_knock_events_actor_idTomatch_players                              knock_events[]               @relation("knock_events_actor_idTomatch_players")
   knock_events_knock_events_recipient_idTomatch_players                          knock_events[]               @relation("knock_events_recipient_idTomatch_players")
+  match_player_cosmetics                                                         match_player_cosmetics[]
+  matches                                                                        matches                      @relation(fields: [match_id], references: [match_id], onDelete: Cascade, onUpdate: NoAction)
   reboot_events_reboot_events_rebooted_idTomatch_players                         reboot_events[]              @relation("reboot_events_rebooted_idTomatch_players")
   reboot_events_reboot_events_rebooter_idTomatch_players                         reboot_events[]              @relation("reboot_events_rebooter_idTomatch_players")
   revive_events_revive_events_revived_idTomatch_players                          revive_events[]              @relation("revive_events_revived_idTomatch_players")
@@ -132,7 +132,6 @@ model matches {
   last_failed                DateTime?                    @db.Timestamp(6)
   event_id                   String?                      @db.VarChar(100)
   map_path                   String?                      @db.VarChar
-  mode_id                    String?                      @db.VarChar(50)
   start_time                 DateTime?                    @db.Timestamp(6)
   end_time                   DateTime?                    @db.Timestamp(6)
   gamemode                   String?                      @db.VarChar(100)
@@ -141,6 +140,7 @@ model matches {
   build_major                Int?
   build_minor                Int?
   session_id                 String                       @db.VarChar(50)
+  mode_id                    String?                      @db.VarChar(50)
   alive_intervals            alive_intervals[]
   assist_events              assist_events[]
   build_placed_events        build_placed_events[]
@@ -148,10 +148,10 @@ model matches {
   damage_dealt_events        damage_dealt_events[]
   elimination_events         elimination_events[]
   fire_weapon_events         fire_weapon_events[]
-  match_players              match_players[]
-  match_player_cosmetics     match_player_cosmetics[]
   knock_events               knock_events[]
   match_event_counts         match_event_counts[]
+  match_player_cosmetics     match_player_cosmetics[]
+  match_players              match_players[]
   match_stat_status          match_stat_status[]
   match_weapons              match_weapons[]
   event_windows              event_windows                @relation(fields: [event_window_id], references: [event_window_id], onDelete: NoAction, onUpdate: NoAction)
@@ -262,12 +262,17 @@ model match_weapons {
 }
 
 model maps {
-  build_major    Int
-  build_minor    Int
-  mode_id        String   @db.VarChar(50)
-  image_key      String?  @db.VarChar(300)
-  definition_key String?  @db.VarChar(300)
-  synced_at      DateTime @db.Timestamp(6)
+  build_major     Int
+  build_minor     Int
+  mode_id         String    @db.VarChar(50)
+  image_key       String?   @db.VarChar(300)
+  definition_key  String?   @db.VarChar(300)
+  synced_at       DateTime  @db.Timestamp(6)
+  tile_source     String?   @db.VarChar(30)
+  tile_label      String?   @db.VarChar(20)
+  tiles_prefix    String?   @db.VarChar(300)
+  tile_max_zoom   Int?
+  tiles_synced_at DateTime? @db.Timestamp(6)
 
   @@id([build_major, build_minor, mode_id])
   @@index([build_major, build_minor], map: "idx_map_build")
@@ -324,6 +329,7 @@ model shot_attempt_events {
   weapon_id                                                     String?       @db.VarChar(200)
   direct_hit                                                    Boolean
   passing_distance                                              Float
+  distance                                                      Float?
   match_players_shot_attempt_events_actor_idTomatch_players     match_players @relation("shot_attempt_events_actor_idTomatch_players", fields: [actor_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   matches                                                       matches       @relation(fields: [match_id], references: [match_id], onDelete: Cascade, onUpdate: NoAction)
   match_players_shot_attempt_events_recipient_idTomatch_players match_players @relation("shot_attempt_events_recipient_idTomatch_players", fields: [recipient_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -335,6 +341,7 @@ model shot_attempt_events {
   // INCLUDE (...) columns aren't expressible here; see fnanalytics-etl migration c6af0a18f6a8.
   @@index([match_id, game_time_seconds], map: "idx_shotatt_match_time")
   @@index([weapon_id], map: "idx_shotatt_weapon")
+  @@index([distance], map: "idx_shotatt_distance")
 }
 
 model match_stat_status {
@@ -445,6 +452,7 @@ model event_window_team_matches {
   placement_points     Int
   elim_points          Int
   total_points         Int
+  match_point_bonus    Int           @default(0)
   event_windows        event_windows @relation(fields: [event_window_id], references: [event_window_id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([event_window_id, team_id, session_id], map: "idx_ewtm_window_team_session")
@@ -476,7 +484,7 @@ model event_window_players {
   id              Int           @id @default(autoincrement())
   event_window_id String        @db.VarChar(100)
   epic_id         String        @db.VarChar(100)
-  epic_username   String        @db.VarChar(100)
+  epic_username   String?       @db.VarChar(100)
   flag_token      String?       @db.VarChar(100)
   event_windows   event_windows @relation(fields: [event_window_id], references: [event_window_id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -556,13 +564,13 @@ model knock_events {
   actor_id                                               Int
   recipient_id                                           Int
   gun_type                                               Int?
-  actor_x                                                Float
-  actor_y                                                Float
-  actor_z                                                Float
+  actor_x                                                Float?
+  actor_y                                                Float?
+  actor_z                                                Float?
   recipient_x                                            Float
   recipient_y                                            Float
   recipient_z                                            Float
-  distance                                               Float
+  distance                                               Float?
   zone                                                   Int
   match_players_knock_events_actor_idTomatch_players     match_players @relation("knock_events_actor_idTomatch_players", fields: [actor_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   matches                                                matches       @relation(fields: [match_id], references: [match_id], onDelete: Cascade, onUpdate: NoAction)
