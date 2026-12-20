@@ -94,14 +94,19 @@ export function LeaderboardClient({ data }: { data: LeaderboardData }) {
       }
     })
 
-    // Average finish over the games counted in the current view.
+    // Placement tallies over the games counted in the current view. Top 5s
+    // and top 10s include wins.
     let placementSum = 0
     let placementCount = 0
+    let top5 = 0
+    let top10 = 0
     for (let i = 0; i < upTo; i++) {
       const p = source.perMatch[i]?.placement
       if (p != null) {
         placementSum += p
         placementCount += 1
+        if (p <= 5) top5 += 1
+        if (p <= 10) top10 += 1
       }
     }
 
@@ -114,6 +119,9 @@ export function LeaderboardClient({ data }: { data: LeaderboardData }) {
       points: row.points,
       wins: row.wins,
       kills: row.kills,
+      avgKills: row.matches ? row.kills / row.matches : null,
+      top5,
+      top10,
       avgPlacement: placementCount ? placementSum / placementCount : null,
       games,
     }
@@ -129,7 +137,8 @@ export function LeaderboardClient({ data }: { data: LeaderboardData }) {
   const selectMatch = useCallback((next: Selection) => startTransition(() => setSelected(next)), [])
 
   return (
-    // Filters span the top row; the table and panel share the second row, whose
+    // Filters span the top row; the table and panel share the second row (split
+    // about 55/45), whose
     // track is capped at 68vh (`minmax(0,68vh)`) so both panes get the same
     // bounded height and each scrolls internally instead of the taller one
     // forcing dead space into the other. Tune the shared height by editing that
@@ -148,20 +157,24 @@ export function LeaderboardClient({ data }: { data: LeaderboardData }) {
         </div>
       )}
 
-      <DataTable
-        columns={leaderboardColumns}
-        data={rows}
-        fullWidth
-        fillHeight
-        getRowId={getRowId}
-        selectedRowId={activeTeamId ?? undefined}
-        onRowClick={handleRowClick}
-        showResultsCount={false}
-        searchColumnId="team"
-        searchPlaceholder="Search for a team"
-        showColumnManager={false}
-        initialSorting={[{ id: "points", desc: true }]}
-      />
+      {/* .leaderboard-table carries the shared table type and row-height
+          tokens (globals.css). */}
+      <div className="leaderboard-table lg:h-full lg:min-h-0">
+        <DataTable
+          columns={leaderboardColumns}
+          data={rows}
+          fullWidth
+          fillHeight
+          brand
+          getRowId={getRowId}
+          selectedRowId={activeTeamId ?? undefined}
+          onRowClick={handleRowClick}
+          showResultsCount={false}
+          showSearch={false}
+          showColumnManager={false}
+          initialSorting={[{ id: "points", desc: true }]}
+        />
+      </div>
 
       <TeamDetailPanel team={activeTeam} />
     </div>

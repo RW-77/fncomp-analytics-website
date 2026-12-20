@@ -133,24 +133,38 @@ export function StandingsChart({ games }: { games: StandingGame[] }) {
         ))}
       </svg>
 
+      {/* Square-cornered, bordered; the game's numbers stack under the
+          standing. */}
       {hovered?.standing != null && (
         <div
-          className="pointer-events-none absolute z-10 rounded-md bg-[#0c1424] px-2.5 py-1.5 text-[11px] leading-relaxed whitespace-nowrap text-slate-200"
+          className="pointer-events-none absolute z-10 rounded-[2px] border border-white/15 bg-[var(--panel-raised)] px-2.5 py-1.5 text-xs leading-relaxed whitespace-nowrap text-slate-300 shadow-lg shadow-black/40"
           style={{
             left: `${(x(hover!) / VB_W) * 100}%`,
             top: `${(y(hovered.standing) / VB_H) * 100}%`,
-            transform: `translate(${tooltipAnchorX}, -118%)`,
-            border: "1px solid rgba(227,201,126,0.3)",
+            transform: `translate(${tooltipAnchorX}, calc(-100% - 12px))`,
           }}
         >
-          <div className="font-bold text-[var(--accent-gold)]">
-            Standing: {ordinal(hovered.standing).toUpperCase()}
+          <div className="font-semibold text-[var(--accent-gold)]">
+            {ordinal(hovered.standing)} overall
           </div>
-          <div>
-            {hovered.played
-              ? `${hovered.points} PTS · ${ordinal(hovered.placement!)} place · ${hovered.kills} elims`
-              : "Did not play"}
-          </div>
+          {hovered.played ? (
+            <>
+              <div>
+                <span className="font-medium text-white tabular-nums">{hovered.points}</span> pts
+              </div>
+              <div>
+                <span className="font-medium text-white tabular-nums">
+                  {ordinal(hovered.placement!)}
+                </span>{" "}
+                place
+              </div>
+              <div>
+                <span className="font-medium text-white tabular-nums">{hovered.kills}</span> elims
+              </div>
+            </>
+          ) : (
+            <div>Did not play</div>
+          )}
         </div>
       )}
     </div>

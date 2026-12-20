@@ -1,12 +1,12 @@
 "use client"
 
-import { ColumnDef } from "@tanstack/react-table"
-import { ArrowUpDown } from "lucide-react"
-
-import { Button } from "@/components/ui/button"
+import type { ColumnDef, HeaderContext } from "@tanstack/react-table"
+import { Search, X } from "lucide-react"
 import { Flag } from "@/components/common/flag"
 import type { TeamPlayer } from "@/lib/types"
 import { cn } from "@/lib/utils"
+
+import { headType, SortableHeader } from "../table-header"
 
 export type LeaderboardRow = {
   // Stable identity for row selection; carried on the row, not rendered.
@@ -23,38 +23,58 @@ export type LeaderboardRow = {
   kills: number
 }
 
-function SortableHeader({
-  label,
-  onClick,
-  sorted = false,
-}: {
-  label: string
-  onClick: () => void
-  sorted?: false | "asc" | "desc"
-}) {
+function StatCell({ value }: { value: number }) {
   return (
-    <Button
-      variant="ghost"
-      onClick={onClick}
-      className={cn(
-        "h-auto min-h-8 w-full justify-center gap-1 px-2 py-1 text-center text-[14px] leading-tight tracking-tight whitespace-normal hover:bg-transparent",
-        sorted
-          ? "text-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
-          : "text-slate-400 hover:text-white",
-      )}
-    >
-      <span>{label}</span>
-      <ArrowUpDown
-        className={cn("size-3.5 shrink-0", sorted ? "text-[var(--accent-gold)]" : "text-slate-500")}
-      />
-    </Button>
+    <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
+      {value.toLocaleString()}
+    </div>
   )
 }
 
-function StatCell({ value }: { value: number }) {
+// Headers sort descending first (more is better on every stat here).
+function statHeader(label: string) {
+  return function StatHeader({ column }: HeaderContext<LeaderboardRow, unknown>) {
+    return (
+      <SortableHeader
+        label={label}
+        align="center"
+        onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")}
+        sorted={column.getIsSorted()}
+      />
+    )
+  }
+}
+
+// The Team column's header is the team search itself; there's no "Team" label.
+function TeamSearchHeader({ column }: HeaderContext<LeaderboardRow, unknown>) {
+  const value = (column.getFilterValue() as string | undefined) ?? ""
   return (
-    <div className="text-center font-medium text-slate-200 tabular-nums">
-      {value.toLocaleString()}
+    <div className="flex px-2">
+      <label className="group/search relative flex h-8 w-full max-w-64 min-w-0 items-center rounded-[4px] bg-[var(--panel-selected)] transition-colors focus-within:bg-[#303034]">
+        <Search
+          aria-hidden
+          className="pointer-events-none absolute left-2 size-3.5 text-slate-500 group-focus-within/search:text-slate-300"
+          strokeWidth={2.25}
+        />
+        <input
+          type="search"
+          value={value}
+          onChange={(e) => column.setFilterValue(e.target.value || undefined)}
+          placeholder="Search teams"
+          aria-label="Search teams"
+          className="h-full w-full min-w-0 bg-transparent pr-7 pl-7 text-sm text-slate-100 outline-none placeholder:text-slate-500 [&::-webkit-search-cancel-button]:hidden"
+        />
+        {value && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => column.setFilterValue(undefined)}
+            className="absolute right-1.5 rounded-sm p-0.5 text-slate-500 hover:text-slate-200"
+          >
+            <X className="size-3.5" strokeWidth={2.25} />
+          </button>
+        )}
+      </label>
     </div>
   )
 }
@@ -64,18 +84,19 @@ export const leaderboardColumns: ColumnDef<LeaderboardRow>[] = [
     accessorKey: "rank",
     enableSorting: false,
     size: 56,
-    header: () => <div className="px-2 text-left text-[14px] text-slate-400">#</div>,
-    cell: ({ row }) => (
-      <div className="pl-2 font-semibold tabular-nums text-slate-400">{row.original.rank}</div>
-    ),
+    header: () => <div className={cn("px-2 text-left text-slate-400", headType)}>#</div>,
+    cell: ({ row }) => <div className="pl-2 tabular-nums text-slate-500">{row.original.rank}</div>,
   },
   {
     accessorKey: "team",
     enableSorting: false,
     meta: { label: "Team", flex: true },
-    header: () => <div className="px-2 text-left text-[14px] text-slate-400">Team</div>,
+    header: TeamSearchHeader,
     cell: ({ row }) => (
-      <div className="min-w-0 truncate font-medium text-white" title={row.original.team}>
+      <div
+        className="min-w-0 truncate font-medium text-white [font-family:var(--tbl-name-font,inherit)]"
+        title={row.original.team}
+      >
         {row.original.players.length > 0
           ? row.original.players.map((p, i) => (
               <span key={p.epicId} className="whitespace-nowrap">
@@ -90,54 +111,30 @@ export const leaderboardColumns: ColumnDef<LeaderboardRow>[] = [
   },
   {
     accessorKey: "points",
-    size: 96,
+    size: 80,
     // Break points ties by total eliminations (higher = better), matching the
     // official leaderboard order and how the standings rank is computed.
     sortingFn: (a, b) =>
       a.original.points - b.original.points || a.original.kills - b.original.kills,
-    header: ({ column }) => (
-      <SortableHeader
-        label="Points"
-        onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")}
-        sorted={column.getIsSorted()}
-      />
-    ),
+    header: statHeader("Points"),
     cell: ({ getValue }) => <StatCell value={getValue<number>()} />,
   },
   {
     accessorKey: "matches",
-    size: 96,
-    header: ({ column }) => (
-      <SortableHeader
-        label="Matches"
-        onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")}
-        sorted={column.getIsSorted()}
-      />
-    ),
+    size: 80,
+    header: statHeader("Matches"),
     cell: ({ getValue }) => <StatCell value={getValue<number>()} />,
   },
   {
     accessorKey: "wins",
-    size: 88,
-    header: ({ column }) => (
-      <SortableHeader
-        label="Wins"
-        onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")}
-        sorted={column.getIsSorted()}
-      />
-    ),
+    size: 80,
+    header: statHeader("Wins"),
     cell: ({ getValue }) => <StatCell value={getValue<number>()} />,
   },
   {
     accessorKey: "kills",
-    size: 88,
-    header: ({ column }) => (
-      <SortableHeader
-        label="Kills"
-        onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")}
-        sorted={column.getIsSorted()}
-      />
-    ),
+    size: 80,
+    header: statHeader("Kills"),
     cell: ({ getValue }) => <StatCell value={getValue<number>()} />,
   },
 ]

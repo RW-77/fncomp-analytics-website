@@ -5,8 +5,9 @@ import { cn } from "@/lib/utils"
 import { StandingsChart, type StandingGame } from "./standings-chart"
 
 // Everything the panel renders for the selected team. Header aggregates
-// (rank/points/wins/kills/avgPlacement) reflect the current match-scrubber
-// view; `games` is the full standing progression for the chart and cards.
+// (rank/points/wins/kills/top 5s/top 10s/averages) reflect the current
+// match-scrubber view; `games` is the full standing progression for the chart
+// and cards.
 export type TeamDetail = {
   teamId: string
   name: string
@@ -17,15 +18,21 @@ export type TeamDetail = {
   points: number
   wins: number
   kills: number
+  avgKills: number | null
+  // Placements of 5th/10th or better, wins included.
+  top5: number
+  top10: number
   avgPlacement: number | null
   games: StandingGame[]
 }
 
-function ordinal(n: number): string {
+function ordinalSuffix(n: number): string {
   const s = ["th", "st", "nd", "rd"]
   const v = n % 100
-  return n + (s[(v - 20) % 10] || s[v] || s[0])
+  return s[(v - 20) % 10] || s[v] || s[0]
 }
+
+const ordinal = (n: number) => `${n}${ordinalSuffix(n)}`
 
 export function TeamDetailPanel({ team }: { team: TeamDetail | null }) {
   if (!team) {
@@ -36,52 +43,34 @@ export function TeamDetailPanel({ team }: { team: TeamDetail | null }) {
     )
   }
 
+  // Counts the cards below (the whole tournament), not the scrubber's view.
+  const playedCount = team.games.filter((g) => g.played).length
+
+  const stats: { label: string; value: string }[] = [
+    { label: "Wins", value: String(team.wins) },
+    { label: "Top 5s", value: String(team.top5) },
+    { label: "Top 10s", value: String(team.top10) },
+    { label: "Elims", value: String(team.kills) },
+    { label: "Avg elims", value: team.avgKills != null ? team.avgKills.toFixed(1) : "—" },
+    {
+      label: "Avg place",
+      value: team.avgPlacement != null ? team.avgPlacement.toFixed(1) : "—",
+    },
+  ]
+
   return (
     <aside className="rounded-md bg-[var(--panel)] p-5 lg:h-full lg:min-h-0 lg:overflow-y-auto">
-      <div className="flex items-center gap-3.5">
-        <div
-          className="flex-shrink-0 rounded-[10px] bg-[rgba(227,201,126,0.1)] px-4 py-1.5 text-center"
-          style={{ border: "1px solid rgba(227,201,126,0.35)" }}
-        >
-          <div className="text-[10px] font-semibold tracking-[0.14em] uppercase text-[var(--accent-gold)]">
-            Place
-          </div>
-          <div className="text-3xl font-bold leading-none text-[var(--accent-gold)]">
-            #{team.rank}
-          </div>
-        </div>
-        <div className="min-w-0">
-          <div className="truncate text-xl font-semibold text-white" title={team.name}>
-            {team.players.length > 0
-              ? team.players.map((p, i) => (
-                  <span key={p.epicId} className="whitespace-nowrap">
-                    {i > 0 && <span className="text-slate-500"> &amp; </span>}
-                    <Flag token={p.flag} className="mx-1 align-[0.00em]" />
-                    {p.name}
-                  </span>
-                ))
-              : team.name}
-          </div>
-          <div className="mt-0.5 text-xs text-slate-400">{team.matches} matches</div>
-        </div>
-      </div>
+      <Header team={team} />
+      <Stats stats={stats} />
 
-      <div className="mt-4 grid grid-cols-4 gap-2">
-        <StatTile label="Points" value={team.points.toLocaleString()} />
-        <StatTile label="Wins" value={team.wins} />
-        <StatTile label="Kills" value={team.kills} />
-        <StatTile
-          label="Avg Pl"
-          value={team.avgPlacement != null ? team.avgPlacement.toFixed(1) : "—"}
-        />
-      </div>
-
-      <SectionLabel className="mt-4">Tournament standings history</SectionLabel>
+      <SectionLabel className="mt-6">Tournament standings history</SectionLabel>
       <div className="mt-1">
         <StandingsChart games={team.games} />
       </div>
 
-      <SectionLabel className="mt-5">Match history</SectionLabel>
+      <SectionLabel className="mt-5">
+        {playedCount} {playedCount === 1 ? "match" : "matches"}
+      </SectionLabel>
       <div className="mt-2 grid grid-cols-2 gap-2">
         {team.games.map((g) => (
           <GameCard key={g.game} game={g} />
@@ -91,11 +80,56 @@ export function TeamDetailPanel({ team }: { team: TeamDetail | null }) {
   )
 }
 
+// The place, points and stats use the table's number face (IBM Plex Mono).
+const bigNum =
+  "[font-family:var(--font-plex-mono)] text-[34px] leading-none font-semibold tracking-tight text-white"
+const statNum = "[font-family:var(--font-plex-mono)] font-semibold tabular-nums text-white"
+
+// The place in its own column, then the players one per line (a long name
+// wraps within its own line), then the points at the top right.
+function Header({ team }: { team: TeamDetail }) {
+  return (
+    <div className="flex items-start gap-4">
+      <div className={cn(bigNum, "min-w-[2.6ch] shrink-0")}>{ordinal(team.rank)}</div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5 text-[17px] leading-snug font-semibold text-white">
+        {team.players.length > 0 ? (
+          team.players.map((p) => (
+            <div key={p.epicId} className="break-words">
+              <Flag token={p.flag} className="mr-1.5 align-[0.00em]" />
+              {p.name}
+            </div>
+          ))
+        ) : (
+          <div className="break-words">{team.name}</div>
+        )}
+      </div>
+      <div className="shrink-0 text-right">
+        <div className={bigNum}>{team.points.toLocaleString()}</div>
+        <div className="mt-1.5 text-[13px] text-slate-400">points</div>
+      </div>
+    </div>
+  )
+}
+
+// One row between hairlines, numbers over labels.
+function Stats({ stats }: { stats: { label: string; value: string }[] }) {
+  return (
+    <dl className="mt-5 grid grid-cols-6 gap-x-2 border-y border-white/[0.06] py-3">
+      {stats.map((s) => (
+        <div key={s.label} className="flex min-w-0 flex-col-reverse">
+          <dt className="mt-1 truncate text-[12px] text-slate-500">{s.label}</dt>
+          <dd className={cn(statNum, "text-[19px] leading-none")}>{s.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 function SectionLabel({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div
       className={cn(
-        "text-[11px] font-semibold tracking-[0.14em] uppercase text-slate-400",
+        "font-[family-name:var(--font-lato)] text-[13.5px] font-bold text-slate-300",
         className,
       )}
     >
@@ -104,21 +138,13 @@ function SectionLabel({ children, className }: { children: React.ReactNode; clas
   )
 }
 
-function StatTile({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="rounded-lg bg-[#1b2334] px-2.5 py-2.5">
-      <div className="text-[10px] tracking-[0.08em] uppercase text-slate-500">{label}</div>
-      <div className="mt-0.5 text-[17px] font-semibold tabular-nums text-white">{value}</div>
-    </div>
-  )
-}
-
 function GameCard({ game }: { game: StandingGame }) {
-  const className = "flex items-center justify-between gap-2 rounded-lg bg-[#1b2334] px-3 py-2.5"
+  const className =
+    "flex items-center justify-between gap-2 rounded-[5px] bg-[var(--panel-raised)] px-3 py-2.5"
   const content = (
     <>
       <div>
-        <div className="text-[10px] tracking-[0.08em] uppercase text-slate-500">
+        <div className="font-[family-name:var(--font-lato)] text-[13px] font-bold text-slate-200">
           Game {game.game}
         </div>
         <div className="mt-0.5 text-xs text-slate-400">
@@ -143,7 +169,7 @@ function GameCard({ game }: { game: StandingGame }) {
       href={`/matches/${game.matchId}`}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn(className, "transition-colors hover:bg-[#232d42]")}
+      className={cn(className, "transition-colors hover:bg-[var(--panel-selected)]")}
     >
       {content}
     </a>
