@@ -166,7 +166,7 @@
 }
 @keyframes stat-flash {
   from {
-    color: var(--accent-gold);
+    color: var(--ac-live);
   }
 }
 .stat-flash,
@@ -240,4 +240,74 @@
   body {
     @apply min-h-screen bg-background text-foreground;
   }
+}
+
+/*
+ * Tournament players page accent tokens. The page's colored elements read
+ * these instead of --accent-gold directly. Gold marks what's selected (view
+ * tab, region/day, sort) and the slider ranges; the Matches filter and the
+ * slider captions are neutral.
+ */
+:root {
+  /* Selected view tab — tinted, no border */
+  --ac-tab-bg: color-mix(in srgb, var(--accent-gold) 9%, transparent);
+  --ac-tab-fg: var(--accent-gold);
+  --ac-tab-ring: transparent;
+  /* Selected region / day pill */
+  --ac-pill-bg: var(--accent-gold);
+  --ac-pill-fg: var(--accent-gold-fg);
+  --ac-pill-hover: var(--accent-gold-strong);
+  /* Filter control (the Matches dropdown) */
+  --ac-ctl-bg: var(--panel-raised);
+  --ac-ctl-fg: oklch(92.2% 0 0);
+  --ac-ctl-hover: var(--panel-selected);
+  /* Range sliders */
+  --ac-slider-caption: oklch(70.8% 0 0);
+  --ac-slider-fill: color-mix(in srgb, var(--accent-gold) 25%, transparent);
+  --ac-slider-edge: var(--accent-gold);
+  --ac-slider-thumb: var(--accent-gold);
+  --ac-slider-thumb-focus: var(--accent-gold-strong);
+  /* Sorted column header, loading sweep + changed-cell flash */
+  --ac-sort: var(--accent-gold);
+  --ac-live: var(--accent-gold);
+}
+
+/* The players table's type and row height: Lato headers, IBM Plex Mono
+   numbers, Geist player names, 48px rows. On .players-table, inside the
+   elements where next/font defines the --font-* variables these point at
+   (body, and the tournament layout's root for Lato / Plex Mono — see
+   app/tournaments/[tournamentId]/table-fonts.ts). Only the players table
+   sets them; elsewhere the table falls back to the system font. */
+.players-table {
+  --tbl-head-font: var(--font-lato);
+  --tbl-head-size: 13.5px;
+  --tbl-head-weight: 700;
+  --tbl-head-tracking: 0em;
+  --tbl-head-case: none;
+  --tbl-cell-font: var(--font-plex-mono);
+  --tbl-cell-size: 14px;
+  --tbl-num-weight: 500;
+  --tbl-name-font: var(--font-geist-sans);
+  --tbl-row-py: 13.5px; /* 48px rows */
+}
+
+/* The players table's heatmap, on while .players-table has data-heatmap
+   (the toolbar toggle). Cells of "higher is better" stats carry data-hl and
+   --pct (their percentile in the column, 0–1); the top 5% also data-top.
+   Each gets an inset gold chip that's invisible below the median and ramps
+   to a full tint at the top, so a row's gold count reads at a glance. */
+.players-table[data-heatmap] td[data-hl] > div {
+  --heat: max(0, calc((var(--pct) - 0.5) * 2));
+  width: fit-content;
+  margin: -3px auto;
+  padding: 3px 7px;
+  border-radius: 3px;
+  background-color: color-mix(
+    in srgb,
+    var(--accent-gold) calc(var(--heat) * var(--heat) * 24%),
+    transparent
+  );
+}
+.players-table[data-heatmap] td[data-top] > div {
+  color: var(--accent-gold-strong);
 }

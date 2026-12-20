@@ -54,7 +54,7 @@ export function ColumnManager<TData>({ table }: { table: Table<TData> }) {
       <SheetTrigger asChild>
         <Button
           variant="outline"
-          className="border-0 bg-gradient-to-b from-[var(--accent-gold-strong)] to-[var(--accent-gold)] font-semibold text-[var(--accent-gold-fg)] shadow-[0_2px_12px_-2px_rgba(227,201,126,0.55)] transition-shadow hover:from-[#f4e3ad] hover:to-[var(--accent-gold-strong)] hover:shadow-[0_2px_16px_-2px_rgba(227,201,126,0.75)]"
+          className="border-0 bg-[var(--panel-raised)] font-medium text-slate-200 shadow-none hover:bg-[var(--panel-selected)] hover:text-white dark:bg-[var(--panel-raised)] dark:hover:bg-[var(--panel-selected)]"
         >
           <SlidersHorizontal className="size-4" />
           Columns

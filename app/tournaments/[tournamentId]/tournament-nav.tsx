@@ -63,7 +63,7 @@ function TabNavView({
   const currentSegment = pathname.split("/").at(-1)
 
   return (
-    <nav className="mb-4 inline-flex items-center gap-1.5 rounded-xl bg-[var(--panel)] p-1.5">
+    <nav className="mb-4 inline-flex items-center gap-1 rounded-[7px] bg-[var(--panel)] p-1">
       {tabs.map(({ label, segment }) => {
         const isActive = currentSegment === segment
         return (
@@ -72,9 +72,9 @@ function TabNavView({
             href={`/tournaments/${tournamentId}/${segment}${query}`}
             aria-current={isActive ? "page" : undefined}
             className={[
-              "rounded-lg px-7 py-3 text-base transition-colors",
+              "rounded-[5px] px-7 py-3 text-base transition-colors",
               isActive
-                ? "bg-[var(--accent-gold)]/10 font-semibold text-[var(--accent-gold)] ring-1 ring-inset ring-[var(--accent-gold)]/60"
+                ? "bg-[var(--ac-tab-bg)] font-semibold text-[var(--ac-tab-fg)] ring-1 ring-inset ring-[var(--ac-tab-ring)]"
                 : "font-medium text-slate-400 hover:bg-white/[0.05] hover:text-slate-200",
             ].join(" ")}
           >
@@ -85,6 +85,11 @@ function TabNavView({
     </nav>
   )
 }
+
+const PILL_ACTIVE =
+  "h-7 rounded-md bg-[var(--ac-pill-bg)] px-3 text-xs font-semibold text-[var(--ac-pill-fg)] hover:bg-[var(--ac-pill-hover)]"
+const PILL_IDLE =
+  "h-7 rounded-md px-3 text-xs font-medium text-slate-400 hover:bg-white/[0.06] hover:text-slate-200"
 
 // ---------------------------------------------------------------------------
 // Region + Day toggles — compact, no section labels
@@ -136,7 +141,7 @@ function RegionDayTogglesView({
   if (!showRegionToggle && !showDayToggle) return null
 
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
       {showRegionToggle && (
         <div className="flex flex-wrap gap-1.5">
           {availableRegions.map((region) => {
@@ -146,11 +151,7 @@ function RegionDayTogglesView({
                 asChild
                 key={region}
                 variant={isActive ? "default" : "outline"}
-                className={
-                  isActive
-                    ? "h-7 rounded-md bg-[var(--accent-gold)] px-3 text-xs font-semibold text-[var(--accent-gold-fg)] hover:bg-[var(--accent-gold-strong)]"
-                    : "h-7 rounded-md px-3 text-xs font-medium text-slate-400 hover:bg-white/[0.06] hover:text-slate-200"
-                }
+                className={isActive ? PILL_ACTIVE : PILL_IDLE}
               >
                 <Link href={buildUrl(region, null)}>{region}</Link>
               </Button>
@@ -172,11 +173,7 @@ function RegionDayTogglesView({
                 asChild
                 key={day}
                 variant={isActive ? "default" : "outline"}
-                className={
-                  isActive
-                    ? "h-7 rounded-md bg-[var(--accent-gold)] px-3 text-xs font-semibold text-[var(--accent-gold-fg)] hover:bg-[var(--accent-gold-strong)]"
-                    : "h-7 rounded-md px-3 text-xs font-medium text-slate-400 hover:bg-white/[0.06] hover:text-slate-200"
-                }
+                className={isActive ? PILL_ACTIVE : PILL_IDLE}
               >
                 <Link href={buildUrl(effectiveRegion, day)}>Day {day}</Link>
               </Button>
@@ -185,11 +182,7 @@ function RegionDayTogglesView({
           <Button
             asChild
             variant={effectiveDay === CUMULATIVE_DAY ? "default" : "outline"}
-            className={
-              effectiveDay === CUMULATIVE_DAY
-                ? "h-7 rounded-md bg-[var(--accent-gold)] px-3 text-xs font-semibold text-[var(--accent-gold-fg)] hover:bg-[var(--accent-gold-strong)]"
-                : "h-7 rounded-md px-3 text-xs font-medium text-slate-400 hover:bg-white/[0.06] hover:text-slate-200"
-            }
+            className={effectiveDay === CUMULATIVE_DAY ? PILL_ACTIVE : PILL_IDLE}
           >
             <Link href={buildUrl(effectiveRegion, CUMULATIVE_DAY)}>All days</Link>
           </Button>
@@ -256,7 +249,7 @@ function TournamentMetaView({
   const endTime = endTimes.length ? new Date(Math.max(...endTimes.map((d) => d.getTime()))) : null
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-slate-400">
+    <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-slate-400">
       <span>
         <span className="font-semibold text-slate-200 tabular-nums">{totalMatches}</span> matches
       </span>
