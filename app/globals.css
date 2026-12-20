@@ -272,13 +272,14 @@
   --ac-live: var(--accent-gold);
 }
 
-/* The players table's type and row height: Lato headers, IBM Plex Mono
-   numbers, Geist player names, 48px rows. On .players-table, inside the
+/* The players and leaderboard tables' type and row height: Lato headers,
+   IBM Plex Mono numbers, Geist names, 48px rows. On these classes, inside the
    elements where next/font defines the --font-* variables these point at
    (body, and the tournament layout's root for Lato / Plex Mono — see
-   app/tournaments/[tournamentId]/table-fonts.ts). Only the players table
-   sets them; elsewhere the table falls back to the system font. */
-.players-table {
+   app/tournaments/[tournamentId]/table-fonts.ts). Elsewhere a table falls
+   back to the system font. */
+.players-table,
+.leaderboard-table {
   --tbl-head-font: var(--font-lato);
   --tbl-head-size: 13.5px;
   --tbl-head-weight: 700;

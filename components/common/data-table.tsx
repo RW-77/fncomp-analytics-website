@@ -176,6 +176,8 @@ interface DataTableProps<TData, TValue> {
   // state (and applies it, e.g. as an attribute its CSS keys off).
   heatmap?: { on: boolean; onChange: (on: boolean) => void }
   showResultsCount?: boolean
+  // Hide the toolbar search, e.g. when a column header carries its own.
+  showSearch?: boolean
   searchColumnId?: string
   searchPlaceholder?: string
   showColumnManager?: boolean
@@ -202,6 +204,7 @@ export function DataTable<TData, TValue>({
   brand = false,
   heatmap,
   showResultsCount = true,
+  showSearch = true,
   searchColumnId = "player",
   searchPlaceholder = "Search players...",
   showColumnManager = true,
@@ -292,14 +295,16 @@ export function DataTable<TData, TValue>({
             )
           )}
 
-          <Input
-            placeholder={searchPlaceholder}
-            value={(table.getColumn(searchColumnId)?.getFilterValue() as string) ?? ""}
-            onChange={(event) =>
-              table.getColumn(searchColumnId)?.setFilterValue(event.target.value)
-            }
-            className="h-9 w-full rounded-[4px] border-0 bg-[var(--panel-selected)] text-slate-100 shadow-none placeholder:text-slate-500 focus-visible:bg-[#303034] focus-visible:ring-0 sm:w-64 dark:bg-[var(--panel-selected)] dark:focus-visible:bg-[#303034]"
-          />
+          {showSearch && (
+            <Input
+              placeholder={searchPlaceholder}
+              value={(table.getColumn(searchColumnId)?.getFilterValue() as string) ?? ""}
+              onChange={(event) =>
+                table.getColumn(searchColumnId)?.setFilterValue(event.target.value)
+              }
+              className="h-9 w-full rounded-[4px] border-0 bg-[var(--panel-selected)] text-slate-100 shadow-none placeholder:text-slate-500 focus-visible:bg-[#303034] focus-visible:ring-0 sm:w-64 dark:bg-[var(--panel-selected)] dark:focus-visible:bg-[#303034]"
+            />
+          )}
         </div>
 
         {(heatmap || showColumnManager) && (
