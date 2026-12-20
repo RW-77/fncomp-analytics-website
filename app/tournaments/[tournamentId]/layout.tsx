@@ -5,6 +5,7 @@ import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { getTournamentShell } from "@/lib/tournament-view"
 
+import { lato, plexMono } from "./table-fonts"
 import { RegionDayToggles, TournamentMeta, TournamentTabNav } from "./tournament-nav"
 
 type LayoutProps = {
@@ -32,9 +33,9 @@ export default async function TournamentLayout({ params, children }: LayoutProps
   if (!shell) notFound()
 
   return (
-    <div className="page-x py-6">
+    <div className={`page-x py-6 ${lato.variable} ${plexMono.variable}`}>
       {/* Header — integrated into the page, no card */}
-      <header className="mb-6">
+      <header className="mb-4">
         <Link
           href="/tournaments"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 transition-colors hover:text-slate-200"
@@ -43,17 +44,17 @@ export default async function TournamentLayout({ params, children }: LayoutProps
           Tournaments
         </Link>
 
-        <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-5xl [font-family:var(--font-onest)]">
-          {shell.title}
-        </h1>
-
-        <TournamentMeta eventWindows={shell.eventWindows} />
-
         <RegionDayToggles
           availableRegions={shell.availableRegions}
           regionToDays={shell.regionToDays}
           allDays={shell.allDays}
         />
+
+        <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-4xl [font-family:var(--font-onest)]">
+          {shell.title}
+        </h1>
+
+        <TournamentMeta eventWindows={shell.eventWindows} />
       </header>
 
       {/* Primary view switcher */}

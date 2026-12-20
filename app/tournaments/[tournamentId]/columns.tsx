@@ -2,7 +2,8 @@
 
 import { ColumnDef, RowData } from "@tanstack/react-table"
 import {
-  ArrowUpDown,
+  ArrowDown,
+  ArrowUp,
   Crosshair,
   HandHeart,
   Hammer,
@@ -23,7 +24,6 @@ import {
   Users,
 } from "lucide-react"
 
-import { Button } from "@/components/ui/button"
 import { Flag } from "@/components/common/flag"
 import type { PlayerRow } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -38,8 +38,8 @@ declare module "@tanstack/react-table" {
     group?: string
     description?: string
     icon?: LucideIcon
-    // Flags a derived/composite metric (vs. a raw count) so the header renders a
-    // gold asterisk and the tooltip an "Advanced metric" line.
+    // Flags a derived/composite metric (vs. a raw count) so the header's
+    // hover-card adds an "Advanced metric" line.
     advanced?: boolean
     // Fumadocs page explaining this stat, e.g. "/docs/accuracy". When set, the
     // header hover-card becomes a link to it. Omit for stats without a doc page.
@@ -47,6 +47,10 @@ declare module "@tanstack/react-table" {
     // Give this column no fixed width so it absorbs the table's remaining space
     // (used with the table's `fullWidth` mode).
     flex?: boolean
+    // Set on stats where a higher value is plainly better: the table's
+    // heatmap tints these cells by percentile. Left off where more isn't
+    // clearly better (damage received, shots, builds, times rebooted).
+    higherIsBetter?: boolean
   }
 }
 
@@ -63,45 +67,41 @@ function formatStatValue(value: number | null | undefined) {
 }
 
 function formatDuration(value: number | null | undefined) {
-  // Time alive is stored as seconds; render as e.g. "1 hr 36 min". Muted dash
-  // when the backing field isn't populated (same guard as formatStatValue).
+  // Time alive is stored as seconds; render as e.g. "1h 25m" ("0h 49m" under
+  // an hour, so the column reads evenly). Muted dash when the backing field
+  // isn't populated (same guard as formatStatValue).
   if (value == null || Number.isNaN(value)) {
     return <span className="text-slate-500">—</span>
   }
-  const total = Math.round(value)
-  const hours = Math.floor(total / 3600)
-  const minutes = Math.floor((total % 3600) / 60)
-  if (hours > 0) {
-    return `${hours}hr ${minutes}min`
-  }
-  if (minutes > 0) {
-    return `${minutes}min`
-  }
-  return `${total}sec`
+  const totalMinutes = Math.round(value / 60)
+  return `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`
 }
+
+// Header typography comes from the --tbl-head-* tokens (the font demo in
+// globals.css); unset, it's the system UI at 14px.
+const headType =
+  "[font-family:var(--tbl-head-font,inherit)] text-[length:var(--tbl-head-size,14px)] [font-weight:var(--tbl-head-weight,500)] tracking-[var(--tbl-head-tracking,-0.025em)] [text-transform:var(--tbl-head-case,none)]"
 
 function SortableHeader({
   label,
   onClick,
   align = "left",
   sorted = false,
-  advanced = false,
 }: {
   label: string
   onClick: () => void
   align?: "left" | "center" | "right"
   sorted?: false | "asc" | "desc"
-  advanced?: boolean
 }) {
+  const Arrow = sorted === "asc" ? ArrowUp : ArrowDown
   return (
-    <Button
-      variant="ghost"
+    <button
+      type="button"
       onClick={onClick}
       className={cn(
-        "h-auto min-h-8 gap-1 px-2 py-1 text-[14px] leading-tight tracking-tight whitespace-normal hover:bg-transparent",
-        sorted
-          ? "text-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
-          : "text-slate-400 hover:text-white",
+        "group/sort inline-flex min-h-8 items-center px-2 py-1 leading-tight whitespace-normal outline-none transition-colors focus-visible:text-white",
+        headType,
+        sorted ? "text-[var(--ac-sort)]" : "text-slate-400 hover:text-slate-100",
         align === "right"
           ? "ml-auto w-full justify-end text-right"
           : align === "center"
@@ -109,21 +109,20 @@ function SortableHeader({
             : "-ml-2 justify-start text-left",
       )}
     >
-      <span>
+      {/* The arrow hangs off the label's right edge (absolute), so showing it
+          on sort or hover never shifts the centered label. */}
+      <span className="relative">
         {label}
-        {advanced && (
-          <sup
-            aria-hidden
-            className="ml-0.5 align-super text-[0.7em] font-semibold text-[var(--accent-gold)]"
-          >
-            *
-          </sup>
-        )}
+        <Arrow
+          aria-hidden
+          className={cn(
+            "absolute top-1/2 left-full ml-0.5 size-3 -translate-y-1/2 transition-opacity",
+            sorted ? "opacity-100" : "opacity-0 group-hover/sort:opacity-35",
+          )}
+          strokeWidth={2.5}
+        />
       </span>
-      <ArrowUpDown
-        className={cn("size-3.5 shrink-0", sorted ? "text-[var(--accent-gold)]" : "text-slate-500")}
-      />
-    </Button>
+    </button>
   )
 }
 
@@ -135,18 +134,18 @@ export const columns: ColumnDef<PlayerRow>[] = [
     id: "rank",
     enableSorting: false,
     enableHiding: false,
-    size: 56,
+    size: 48,
     meta: { label: "Rank", icon: Hash },
-    header: () => <div className="px-2 text-left text-[14px] text-slate-400">#</div>,
+    header: () => <div className={cn("px-2 text-left text-slate-400", headType)}>#</div>,
     cell: ({ row, table }) => {
       const position = table.getRowModel().rows.findIndex((r) => r.id === row.id) + 1
-      return <div className="pl-2 font-semibold tabular-nums text-slate-400">{position}</div>
+      return <div className="pl-2 tabular-nums text-slate-500">{position}</div>
     },
   },
   {
     accessorKey: "player",
     enableHiding: false,
-    size: 190,
+    size: 180,
     meta: { label: "Player", description: "Player name.", icon: User },
     header: ({ column }) => (
       <SortableHeader
@@ -158,13 +157,16 @@ export const columns: ColumnDef<PlayerRow>[] = [
     cell: ({ row }) => (
       <div className="flex min-w-0 max-w-[280px] items-center gap-2" title={row.original.player}>
         <Flag token={row.original.country} className="shrink-0" />
-        <span className="truncate font-medium text-white">{row.original.player}</span>
+        <span className="truncate text-[14px] font-medium text-white [font-family:var(--tbl-name-font,inherit)]">
+          {row.original.player}
+        </span>
       </div>
     ),
   },
   {
     accessorKey: "eliminations",
     meta: {
+      higherIsBetter: true,
       label: "Elims",
       group: "Combat",
       description: "Total eliminations.",
@@ -180,7 +182,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
       />
     ),
     cell: ({ getValue }) => (
-      <div className="text-center font-medium text-slate-200 tabular-nums">
+      <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
         {formatStatValue(getValue<number>())}
       </div>
     ),
@@ -188,6 +190,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
   {
     accessorKey: "damageDealt",
     meta: {
+      higherIsBetter: true,
       label: "DMG Dealt",
       group: "Damage",
       description: "Total damage dealt to opponents.",
@@ -203,7 +206,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
       />
     ),
     cell: ({ getValue }) => (
-      <div className="text-center font-medium text-slate-200 tabular-nums">
+      <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
         {formatStatValue(getValue<number>())}
       </div>
     ),
@@ -226,7 +229,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
       />
     ),
     cell: ({ getValue }) => (
-      <div className="text-center font-medium text-slate-200 tabular-nums">
+      <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
         {formatStatValue(getValue<number>())}
       </div>
     ),
@@ -234,6 +237,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
   {
     accessorKey: "damageRatio",
     meta: {
+      higherIsBetter: true,
       label: "DMG Ratio",
       group: "Damage",
       description: "Damage dealt divided by damage received.",
@@ -251,7 +255,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
     cell: ({ getValue }) => {
       const value = getValue<number | null>()
       return (
-        <div className="text-center font-medium text-slate-200 tabular-nums">
+        <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
           {value === null ? <span className="text-slate-500">—</span> : value.toFixed(2)}
         </div>
       )
@@ -275,7 +279,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
       />
     ),
     cell: ({ getValue }) => (
-      <div className="text-center font-medium text-slate-200 tabular-nums">
+      <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
         {formatStatValue(getValue<number>())}
       </div>
     ),
@@ -283,6 +287,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
   {
     accessorKey: "damageContribution",
     meta: {
+      higherIsBetter: true,
       label: "DMG Contribution",
       group: "Damage",
       description: "Total damage contribution onto team eliminations.",
@@ -294,13 +299,12 @@ export const columns: ColumnDef<PlayerRow>[] = [
       <SortableHeader
         label="DMG Contrib"
         align="center"
-        advanced={column.columnDef.meta?.advanced}
         onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")}
         sorted={column.getIsSorted()}
       />
     ),
     cell: ({ getValue }) => (
-      <div className="text-center font-medium text-slate-200 tabular-nums">
+      <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
         {formatStatValue(getValue<number>())}
       </div>
     ),
@@ -308,6 +312,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
   {
     accessorKey: "assists",
     meta: {
+      higherIsBetter: true,
       label: "Assists",
       group: "Combat",
       description: "Assists onto team eliminations.",
@@ -319,13 +324,12 @@ export const columns: ColumnDef<PlayerRow>[] = [
       <SortableHeader
         label="Assists"
         align="center"
-        advanced={column.columnDef.meta?.advanced}
         onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")}
         sorted={column.getIsSorted()}
       />
     ),
     cell: ({ getValue }) => (
-      <div className="text-center font-medium text-slate-200 tabular-nums">
+      <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
         {formatStatValue(getValue<number>())}
       </div>
     ),
@@ -344,13 +348,12 @@ export const columns: ColumnDef<PlayerRow>[] = [
       <SortableHeader
         label="Shot Attempts"
         align="center"
-        advanced={column.columnDef.meta?.advanced}
         onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")}
         sorted={column.getIsSorted()}
       />
     ),
     cell: ({ getValue }) => (
-      <div className="text-center font-medium text-slate-200 tabular-nums">
+      <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
         {formatStatValue(getValue<number>())}
       </div>
     ),
@@ -358,6 +361,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
   {
     accessorKey: "accuracy",
     meta: {
+      higherIsBetter: true,
       label: "Accuracy",
       group: "Accuracy",
       description: "Percentage of shots that landed.",
@@ -369,7 +373,6 @@ export const columns: ColumnDef<PlayerRow>[] = [
       <SortableHeader
         label="Accuracy"
         align="center"
-        advanced={column.columnDef.meta?.advanced}
         onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")}
         sorted={column.getIsSorted()}
       />
@@ -377,7 +380,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
     cell: ({ getValue }) => {
       const value = getValue<number | null>()
       return (
-        <div className="text-center font-medium text-slate-200 tabular-nums">
+        <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
           {value === null ? <span className="text-slate-500">—</span> : `${value.toFixed(1)}%`}
         </div>
       )
@@ -386,6 +389,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
   {
     accessorKey: "timeAlive",
     meta: {
+      higherIsBetter: true,
       label: "Time Alive",
       group: "Utility",
       description: "Total time spent alive, summed across matches.",
@@ -401,7 +405,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
       />
     ),
     cell: ({ getValue }) => (
-      <div className="text-center font-medium text-slate-200 tabular-nums">
+      <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
         {formatDuration(getValue<number>())}
       </div>
     ),
@@ -424,7 +428,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
       />
     ),
     cell: ({ getValue }) => (
-      <div className="text-center font-medium text-slate-200 tabular-nums">
+      <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
         {formatStatValue(getValue<number>())}
       </div>
     ),
@@ -447,7 +451,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
       />
     ),
     cell: ({ getValue }) => (
-      <div className="text-center font-medium text-slate-200 tabular-nums">
+      <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
         {formatStatValue(getValue<number>())}
       </div>
     ),
@@ -455,6 +459,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
   {
     accessorKey: "rebootedOthers",
     meta: {
+      higherIsBetter: true,
       label: "Rebooted Others",
       group: "Utility",
       description: "Times this player rebooted a teammate.",
@@ -470,7 +475,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
       />
     ),
     cell: ({ getValue }) => (
-      <div className="text-center font-medium text-slate-200 tabular-nums">
+      <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
         {formatStatValue(getValue<number>())}
       </div>
     ),
@@ -493,7 +498,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
       />
     ),
     cell: ({ getValue }) => (
-      <div className="text-center font-medium text-slate-200 tabular-nums">
+      <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
         {formatStatValue(getValue<number>())}
       </div>
     ),
@@ -501,6 +506,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
   {
     accessorKey: "revivedOthers",
     meta: {
+      higherIsBetter: true,
       label: "Revived Others",
       group: "Utility",
       description: "Times this player revived a knocked teammate.",
@@ -516,7 +522,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
       />
     ),
     cell: ({ getValue }) => (
-      <div className="text-center font-medium text-slate-200 tabular-nums">
+      <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
         {formatStatValue(getValue<number>())}
       </div>
     ),
