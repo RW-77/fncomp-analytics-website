@@ -341,7 +341,13 @@ export function DataTable<TData, TValue>({
 
       <Table
         aria-busy={staleColumns !== undefined && staleColumns.size > 0}
-        className={cn("table-fixed", fullWidth ? "w-full" : "w-auto")}
+        // Below lg, a full-width table never gets narrower than its columns'
+        // sizes, or a flex column would be squeezed to nothing on a phone.
+        style={{ "--tbl-min-w": `${table.getTotalSize()}px` } as React.CSSProperties}
+        className={cn(
+          "table-fixed",
+          fullWidth ? "w-full max-lg:min-w-[var(--tbl-min-w)]" : "w-auto",
+        )}
         containerClassName={cn(
           "max-h-[72vh] overflow-y-auto",
           fillHeight && "lg:max-h-none lg:min-h-0 lg:flex-1",
