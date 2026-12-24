@@ -45,7 +45,8 @@ declare module "@tanstack/react-table" {
     // header hover-card becomes a link to it. Omit for stats without a doc page.
     docHref?: string
     // Give this column no fixed width so it absorbs the table's remaining space
-    // (used with the table's `fullWidth` mode).
+    // (used with the table's `fullWidth` mode). Below `lg` its `size` is the
+    // least it shrinks to before the table scrolls sideways.
     flex?: boolean
     // Set on stats where a higher value is plainly better: the table's
     // heatmap tints these cells by percentile. Left off where more isn't

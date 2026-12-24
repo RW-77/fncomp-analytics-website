@@ -56,6 +56,9 @@ export const leaderboardColumns: ColumnDef<LeaderboardRow>[] = [
   {
     accessorKey: "team",
     enableSorting: false,
+    // The least it shrinks to on small screens: rank, team and points fit a
+    // phone, and the other stats scroll.
+    size: 200,
     meta: { label: "Team", flex: true },
     header: () => <div className={cn("pl-1 text-left text-slate-400", headType)}>Team</div>,
     cell: ({ row }) => (
