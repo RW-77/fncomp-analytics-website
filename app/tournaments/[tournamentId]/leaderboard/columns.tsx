@@ -1,7 +1,7 @@
 "use client"
 
 import type { ColumnDef, HeaderContext } from "@tanstack/react-table"
-import { Search, X } from "lucide-react"
+
 import { Flag } from "@/components/common/flag"
 import type { TeamPlayer } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -45,40 +45,6 @@ function statHeader(label: string) {
   }
 }
 
-// The Team column's header is the team search itself; there's no "Team" label.
-function TeamSearchHeader({ column }: HeaderContext<LeaderboardRow, unknown>) {
-  const value = (column.getFilterValue() as string | undefined) ?? ""
-  return (
-    <div className="flex px-2">
-      <label className="group/search relative flex h-8 w-full max-w-64 min-w-0 items-center rounded-[4px] bg-[var(--panel-selected)] transition-colors focus-within:bg-[#303034]">
-        <Search
-          aria-hidden
-          className="pointer-events-none absolute left-2 size-3.5 text-slate-500 group-focus-within/search:text-slate-300"
-          strokeWidth={2.25}
-        />
-        <input
-          type="search"
-          value={value}
-          onChange={(e) => column.setFilterValue(e.target.value || undefined)}
-          placeholder="Search teams"
-          aria-label="Search teams"
-          className="h-full w-full min-w-0 bg-transparent pr-7 pl-7 text-sm text-slate-100 outline-none placeholder:text-slate-500 [&::-webkit-search-cancel-button]:hidden"
-        />
-        {value && (
-          <button
-            type="button"
-            aria-label="Clear search"
-            onClick={() => column.setFilterValue(undefined)}
-            className="absolute right-1.5 rounded-sm p-0.5 text-slate-500 hover:text-slate-200"
-          >
-            <X className="size-3.5" strokeWidth={2.25} />
-          </button>
-        )}
-      </label>
-    </div>
-  )
-}
-
 export const leaderboardColumns: ColumnDef<LeaderboardRow>[] = [
   {
     accessorKey: "rank",
@@ -91,7 +57,7 @@ export const leaderboardColumns: ColumnDef<LeaderboardRow>[] = [
     accessorKey: "team",
     enableSorting: false,
     meta: { label: "Team", flex: true },
-    header: TeamSearchHeader,
+    header: () => <div className={cn("pl-1 text-left text-slate-400", headType)}>Team</div>,
     cell: ({ row }) => (
       <div
         className="min-w-0 truncate font-medium text-white [font-family:var(--tbl-name-font,inherit)]"

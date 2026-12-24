@@ -170,7 +170,8 @@ export function LeaderboardClient({ data }: { data: LeaderboardData }) {
           selectedRowId={activeTeamId ?? undefined}
           onRowClick={handleRowClick}
           showResultsCount={false}
-          showSearch={false}
+          searchColumnId="team"
+          searchPlaceholder="Search for a team"
           showColumnManager={false}
           initialSorting={[{ id: "points", desc: true }]}
         />
