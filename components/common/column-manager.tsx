@@ -39,9 +39,6 @@ function labelOf<TData>(column: Column<TData, unknown>): string {
   return column.columnDef.meta?.label ?? column.id
 }
 
-const ctlBtn =
-  "h-8 border-white/[0.08] bg-[var(--panel-raised)] text-xs text-slate-200 shadow-none hover:bg-[var(--panel-selected)] dark:bg-[var(--panel-raised)] dark:hover:bg-[var(--panel-selected)]"
-
 export function ColumnManager<TData>({ table }: { table: Table<TData> }) {
   const [mode, setMode] = React.useState<"toggle" | "reorder">("toggle")
   const [query, setQuery] = React.useState("")
@@ -52,67 +49,49 @@ export function ColumnManager<TData>({ table }: { table: Table<TData> }) {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button
-          variant="outline"
-          className="border-0 bg-[var(--panel-raised)] font-medium text-slate-200 shadow-none hover:bg-[var(--panel-selected)] hover:text-white dark:bg-[var(--panel-raised)] dark:hover:bg-[var(--panel-selected)]"
-        >
-          <SlidersHorizontal className="size-4" />
+        <Button>
+          <SlidersHorizontal />
           Columns
         </Button>
       </SheetTrigger>
 
       <SheetContent
         side="right"
-        className="flex w-full flex-col gap-0 border-l border-white/[0.06] bg-[var(--panel)] p-0 text-slate-100 sm:max-w-[420px]"
+        className="flex w-full flex-col gap-0 border-l border-line bg-panel p-0 text-ink shadow-none sm:max-w-[420px]"
       >
         <SheetHeader className="gap-1 px-5 pt-5 pb-3">
-          <SheetTitle className="text-lg font-semibold text-white">Columns</SheetTitle>
-          <SheetDescription className="text-slate-400">
+          <SheetTitle className="font-title text-lg font-bold text-ink">Columns</SheetTitle>
+          <SheetDescription className="text-control text-ink-2 tabular-nums">
             {visibleCount} of {totalCount} shown
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex flex-col gap-3 border-b border-white/[0.06] px-5 pb-4">
+        <div className="flex flex-col gap-3 border-b border-line px-5 pb-4">
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => table.toggleAllColumnsVisible(true)}
-              className={ctlBtn}
-            >
+            <Button size="sm" onClick={() => table.toggleAllColumnsVisible(true)}>
               Show all
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => table.toggleAllColumnsVisible(false)}
-              className={ctlBtn}
-            >
+            <Button size="sm" onClick={() => table.toggleAllColumnsVisible(false)}>
               Hide all
             </Button>
             <Button
-              variant="outline"
               size="sm"
+              variant={mode === "reorder" ? "primary" : "default"}
               aria-pressed={mode === "reorder"}
               onClick={() => setMode((m) => (m === "reorder" ? "toggle" : "reorder"))}
-              className={cn(
-                "ml-auto h-8 text-xs shadow-none",
-                mode === "reorder"
-                  ? "border-0 bg-[var(--accent-gold)] font-semibold text-[var(--accent-gold-fg)] hover:bg-[var(--accent-gold-strong)] dark:bg-[var(--accent-gold)] dark:hover:bg-[var(--accent-gold-strong)]"
-                  : "border-[var(--accent-gold)]/30 bg-[var(--panel-raised)] text-[var(--accent-gold)] hover:bg-[var(--panel-selected)] dark:bg-[var(--panel-raised)] dark:hover:bg-[var(--panel-selected)]",
-              )}
+              className="ml-auto"
             >
               Reorder
             </Button>
           </div>
 
           <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-500" />
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-2" />
             <Input
               placeholder="Search columns…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="h-9 border-white/[0.08] bg-[var(--panel-inset)] pl-9 text-slate-100 placeholder:text-slate-500 shadow-none focus-visible:border-sky-400/30 focus-visible:ring-sky-400/15 dark:bg-[var(--panel-inset)]"
+              className="pl-9"
             />
           </div>
         </div>
@@ -152,7 +131,7 @@ function ToggleList<TData>({ table, query }: { table: Table<TData>; query: strin
   }
 
   if (pinned.length === 0 && groups.length === 0) {
-    return <p className="px-2 text-sm text-slate-500">No matching columns.</p>
+    return <p className="px-2 text-sm text-ink-2">No matching columns.</p>
   }
 
   return (
@@ -164,12 +143,12 @@ function ToggleList<TData>({ table, query }: { table: Table<TData>; query: strin
             return (
               <div
                 key={column.id}
-                className="flex items-center gap-3 rounded-lg px-2 py-2 text-slate-400"
+                className="flex items-center gap-3 rounded-ctl px-2 py-1.5 text-ink-2"
               >
-                <Lock className="size-3.5 shrink-0 text-slate-600" />
-                {Icon ? <Icon className="size-4 shrink-0 text-slate-500" /> : null}
+                <Lock className="size-3.5 shrink-0 text-ink-3" />
+                {Icon ? <Icon className="size-4 shrink-0 text-ink-2" /> : null}
                 <span className="text-sm">{labelOf(column)}</span>
-                <span className="ml-auto text-[11px] text-slate-600">pinned</span>
+                <span className="ml-auto text-caption text-ink-3">pinned</span>
               </div>
             )
           })}
@@ -178,9 +157,7 @@ function ToggleList<TData>({ table, query }: { table: Table<TData>; query: strin
 
       {groups.map((group) => (
         <div key={group.name} className="space-y-0.5">
-          <div className="px-2 pb-1 text-[11px] font-medium uppercase tracking-[0.16em] text-slate-500">
-            {group.name}
-          </div>
+          <div className="px-2 pb-1 text-caption font-semibold text-ink-2">{group.name}</div>
           {group.columns.map((column) => (
             <ColumnToggleRow key={column.id} column={column} />
           ))}
@@ -195,15 +172,15 @@ function ColumnToggleRow<TData>({ column }: { column: Column<TData, unknown> }) 
   const id = `col-toggle-${column.id}`
 
   return (
-    <div className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-[var(--panel-raised)]">
+    <div className="flex items-center gap-3 rounded-ctl px-2 py-1.5 hover:bg-raised">
       <Checkbox
         id={id}
         checked={column.getIsVisible()}
         onCheckedChange={(v) => column.toggleVisibility(!!v)}
-        className="size-4 border-white/25 shadow-none data-[state=checked]:border-sky-500 data-[state=checked]:bg-sky-500 data-[state=checked]:text-white"
+        className="rounded-[3px] border-ink-3 shadow-none focus-visible:border-white focus-visible:ring-white/50 data-[state=checked]:border-gold data-[state=checked]:bg-gold data-[state=checked]:text-gold-ink dark:data-[state=checked]:bg-gold"
       />
-      {Icon ? <Icon className="size-4 shrink-0 text-slate-400" /> : null}
-      <label htmlFor={id} className="flex-1 cursor-pointer text-sm text-slate-200 select-none">
+      {Icon ? <Icon className="size-4 shrink-0 text-ink-2" /> : null}
+      <label htmlFor={id} className="flex-1 cursor-pointer text-sm text-ink select-none">
         {labelOf(column)}
       </label>
     </div>
@@ -241,14 +218,14 @@ function ReorderList<TData>({ table, query }: { table: Table<TData>; query: stri
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="text-sm font-semibold text-slate-200">
+        <h3 className="text-sm font-semibold text-ink">
           Reorder columns{query ? "" : ` (${reorderable.length})`}
         </h3>
-        <p className="mt-0.5 text-xs text-slate-500">Drag the handle to change column order.</p>
+        <p className="mt-0.5 text-xs text-ink-2">Drag the handle to change column order.</p>
       </div>
 
       {shown.length === 0 ? (
-        <p className="px-2 text-sm text-slate-500">No matching columns.</p>
+        <p className="px-2 text-sm text-ink-2">No matching columns.</p>
       ) : (
         <DndContext
           sensors={sensors}
@@ -257,7 +234,7 @@ function ReorderList<TData>({ table, query }: { table: Table<TData>; query: stri
           onDragEnd={onDragEnd}
         >
           <SortableContext items={items} strategy={verticalListSortingStrategy}>
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               {shown.map((column) => (
                 <SortableRow
                   key={column.id}
@@ -292,21 +269,21 @@ function SortableRow({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        "flex items-center gap-2.5 rounded-lg bg-[var(--panel-raised)] px-3 py-2.5",
-        isDragging && "relative z-10 shadow-lg ring-1 ring-sky-400/30",
+        "flex items-center gap-2.5 rounded-ctl bg-raised px-3 py-2",
+        isDragging && "relative z-10 ring-1 ring-gold",
       )}
     >
       <button
         type="button"
         aria-label={`Drag ${label}`}
-        className="cursor-grab touch-none text-slate-500 transition-colors hover:text-slate-300 focus-visible:text-sky-300 focus-visible:outline-none active:cursor-grabbing"
+        className="cursor-grab touch-none text-ink-2 transition-colors hover:text-ink focus-visible:text-gold focus-visible:outline-none active:cursor-grabbing"
         {...attributes}
         {...listeners}
       >
         <GripVertical className="size-4" />
       </button>
-      {Icon ? <Icon className="size-4 shrink-0 text-slate-400" /> : null}
-      <span className="text-sm text-slate-200">{label}</span>
+      {Icon ? <Icon className="size-4 shrink-0 text-ink-2" /> : null}
+      <span className="text-sm text-ink">{label}</span>
     </div>
   )
 }

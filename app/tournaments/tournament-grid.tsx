@@ -29,7 +29,7 @@ export function TournamentGrid({ tournaments }: { tournaments: TournamentGridIte
     <>
       <div className="relative mb-6 w-full max-w-sm">
         <Search
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500"
+          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-2"
           aria-hidden
         />
         <Input
@@ -38,7 +38,7 @@ export function TournamentGrid({ tournaments }: { tournaments: TournamentGridIte
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search tournaments"
           aria-label="Search tournaments by title"
-          className="h-10 border-white/[0.08] bg-[var(--panel-raised)] pl-9 text-slate-100 shadow-none placeholder:text-slate-500 focus-visible:border-sky-400/30 focus-visible:ring-sky-400/15"
+          className="h-10 pl-9"
         />
       </div>
 

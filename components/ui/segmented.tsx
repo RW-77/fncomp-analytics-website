@@ -18,7 +18,7 @@ export function Segmented<T extends string | number | boolean>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="flex h-9 items-center gap-0.5 rounded-md bg-[var(--panel-raised)] p-[3px]"
+      className="inline-flex h-ctl shrink-0 divide-x divide-edge overflow-hidden rounded-ctl border border-edge bg-raised"
     >
       {options.map((option) => (
         <button
@@ -28,10 +28,10 @@ export function Segmented<T extends string | number | boolean>({
           aria-checked={value === option.value}
           onClick={() => onChange(option.value)}
           className={cn(
-            "h-full rounded-[4px] px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-1 focus-visible:ring-white/30",
+            "h-full cursor-pointer px-[10px] text-control whitespace-nowrap outline-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white",
             value === option.value
-              ? "bg-[var(--ac-tab-bg)] text-[var(--ac-tab-fg)]"
-              : "text-slate-400 hover:text-white",
+              ? "bg-gold-tint font-semibold text-gold-text"
+              : "font-medium text-ink-2 hover:bg-lifted hover:text-ink",
           )}
         >
           {option.label}

@@ -1,7 +1,7 @@
 "use client"
 /* eslint-disable react-hooks/incompatible-library */
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import {
   type ColumnDef,
   type ColumnFiltersState,
@@ -41,6 +41,12 @@ declare module "@tanstack/react-table" {
     // clearly better (damage received, shots, builds, times rebooted).
     higherIsBetter?: boolean
   }
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  interface TableMeta<TData extends RowData> {
+    // Each row's place under the current sort, by row id, counting the rows a
+    // search has hidden.
+    ranks?: ReadonlyMap<string, number>
+  }
 }
 
 // A table's sorting, search and columns (which show, in what order). A page
@@ -62,10 +68,24 @@ export function useDataTable<TData>({
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
   const [columnOrder, setColumnOrder] = useState<ColumnOrderState>([])
 
+  // TanStack sorts what a search leaves, so the table below can't say where a
+  // row stands among everyone. This one has the same sort and no search.
+  const everyone = useReactTable({
+    data,
+    columns,
+    getRowId,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    state: { sorting },
+  })
+  const sorted = everyone.getSortedRowModel().rows
+  const ranks = useMemo(() => new Map(sorted.map((row, i) => [row.id, i + 1])), [sorted])
+
   return useReactTable({
     data,
     columns,
     getRowId,
+    meta: { ranks },
     defaultColumn: { size: 76 },
     getCoreRowModel: getCoreRowModel(),
     onSortingChange: setSorting,

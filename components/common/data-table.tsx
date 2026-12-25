@@ -34,7 +34,7 @@ type DataTableRowProps<TData> = {
   onRowClick?: (row: TData) => void
   staleColumns?: ReadonlySet<string>
   flash?: CellFlash
-  columnStats?: ColumnStats
+  columnValues?: ColumnValues
 }
 
 // Cells whose value changed in the latest data, as `${rowId}:${columnId}`.
@@ -42,20 +42,13 @@ type DataTableRowProps<TData> = {
 // its flash.
 export type CellFlash = { version: number; cells: ReadonlySet<string> }
 
-// The heatmap (players table). Per column whose meta.higherIsBetter is set:
-// its values ascending, for each cell's percentile, and the value that makes
-// the top 5%. Each such cell carries data-hl, a --pct (0–1) style var, and
-// data-top when it's in the top 5%; the tint itself is CSS (.players-table
-// in globals.css), shown only while the table's heatmap toggle is on.
-type ColumnStat = { ascending: number[]; topCut: number }
-type ColumnStats = ReadonlyMap<string, ColumnStat>
-const TOP_SHARE = 0.05
+// For the heatmap: the values of each column whose meta.higherIsBetter is set,
+// ascending. Its cells carry data-hl and their percentile (0–1) as --pct; the
+// tint itself is CSS (globals.css), shown only while the page turns it on.
+type ColumnValues = ReadonlyMap<string, number[]>
 
-function computeColumnStats<TData>(
-  data: TData[],
-  columns: ColumnDef<TData, unknown>[],
-): ColumnStats {
-  const stats = new Map<string, ColumnStat>()
+function heatmapValues<TData>(data: TData[], columns: ColumnDef<TData, unknown>[]): ColumnValues {
+  const values = new Map<string, number[]>()
   for (const column of columns) {
     if (!column.meta?.higherIsBetter || !("accessorKey" in column)) continue
     const key = String(column.accessorKey)
@@ -63,14 +56,10 @@ function computeColumnStats<TData>(
       .map((row) => (row as Record<string, unknown>)[key])
       .filter((v): v is number => typeof v === "number" && !Number.isNaN(v))
       .sort((a, b) => a - b)
-    // Too few players for a percentile to mean much.
-    if (ascending.length < 10) continue
-    const cut = ascending[ascending.length - Math.ceil(ascending.length * TOP_SHARE)]
-    // A cut no higher than the minimum would mark the whole pack (a column of
-    // mostly zeros), so then nobody is "top".
-    stats.set(key, { ascending, topCut: cut > ascending[0] ? cut : Infinity })
+    // Fewer players than this and a percentile doesn't mean much.
+    if (ascending.length >= 10) values.set(key, ascending)
   }
-  return stats
+  return values
 }
 
 // Share of the column's values below this one (ties count half), 0–1.
@@ -85,12 +74,11 @@ function percentile(ascending: number[], value: number) {
   return (below + equal / 2) / ascending.length
 }
 
-function heatAttrs(stat: ColumnStat | undefined, value: unknown) {
-  if (!stat || typeof value !== "number") return undefined
+function heatAttrs(ascending: number[] | undefined, value: unknown) {
+  if (!ascending || typeof value !== "number") return undefined
   return {
     "data-hl": "",
-    "data-top": value >= stat.topCut ? "" : undefined,
-    style: { "--pct": percentile(stat.ascending, value).toFixed(3) } as React.CSSProperties,
+    style: { "--pct": percentile(ascending, value).toFixed(3) } as React.CSSProperties,
   }
 }
 
@@ -100,28 +88,28 @@ function DataTableRowImpl<TData>({
   onRowClick,
   staleColumns,
   flash,
-  columnStats,
+  columnValues,
 }: DataTableRowProps<TData>) {
   return (
     <TableRow
       data-state={row.getIsSelected() && "selected"}
       onClick={onRowClick ? () => onRowClick(row.original) : undefined}
       className={cn(
-        "border-white/[0.05] hover:bg-white/[0.03]",
+        "border-rule hover:bg-white/3",
         onRowClick && "cursor-pointer",
-        isSelected && "bg-[var(--accent-gold)]/[0.10] hover:bg-[var(--accent-gold)]/[0.14]",
+        isSelected && "bg-gold/10 hover:bg-gold/14",
       )}
     >
       {row.getVisibleCells().map((cell) => {
         const flashed = flash?.cells.has(`${row.id}:${cell.column.id}`)
-        const heat = heatAttrs(columnStats?.get(cell.column.id), cell.getValue())
+        const heat = heatAttrs(columnValues?.get(cell.column.id), cell.getValue())
         return (
           <TableCell
             {...heat}
             // A new key remounts the cell, which restarts its flash.
             key={flashed ? `${cell.id}@${flash!.version}` : cell.id}
             className={cn(
-              "truncate px-2 py-[var(--tbl-row-py,10px)] text-[length:var(--tbl-cell-size,14px)] text-slate-300 transition-opacity duration-200 [font-family:var(--tbl-cell-font,inherit)] first:pl-4 last:pr-4",
+              "h-row truncate px-2 py-0 font-num text-table font-medium tabular-nums transition-opacity duration-200 first:pl-3.5",
               staleColumns?.has(cell.column.id) && "opacity-45",
               flashed && "stat-flash",
             )}
@@ -150,7 +138,7 @@ const DataTableRow = React.memo(
     prev.onRowClick === next.onRowClick &&
     prev.staleColumns === next.staleColumns &&
     prev.flash === next.flash &&
-    prev.columnStats === next.columnStats,
+    prev.columnValues === next.columnValues,
 ) as typeof DataTableRowImpl
 
 // The table itself: headers over rows that scroll inside their own box. Its
@@ -158,7 +146,7 @@ const DataTableRow = React.memo(
 // draws the panel around it and anything above it (see TableToolbar).
 export function DataTable<TData>({
   table,
-  fullWidth = false,
+  fitsFromLg = false,
   fillHeight = false,
   selectedRowId,
   onRowClick,
@@ -166,10 +154,13 @@ export function DataTable<TData>({
   flash,
 }: {
   table: TableState<TData>
-  fullWidth?: boolean
+  // From the lg breakpoint up, never scroll sideways: a column with meta.flex
+  // gives up the space instead.
+  fitsFromLg?: boolean
   // Fill the parent's height and let the row area scroll within it, instead of
-  // the default self-sizing box capped at max-h-[72vh]. Used where the table
-  // shares a fixed-height row with a sibling (see the leaderboard).
+  // the default self-sizing box capped a little under the window's height.
+  // Used where the table shares a fixed-height row with a sibling (see the
+  // leaderboard).
   fillHeight?: boolean
   selectedRowId?: string
   onRowClick?: (row: TData) => void
@@ -180,7 +171,7 @@ export function DataTable<TData>({
   flash?: CellFlash
 }) {
   const { data, columns } = table.options
-  const columnStats = React.useMemo(() => computeColumnStats(data, columns), [data, columns])
+  const columnValues = React.useMemo(() => heatmapValues(data, columns), [data, columns])
 
   // Layout signature passed to each (memoized) row so a column reorder or
   // visibility change forces the body to re-render in step with the header.
@@ -192,18 +183,18 @@ export function DataTable<TData>({
   return (
     <Table
       aria-busy={staleColumns !== undefined && staleColumns.size > 0}
-      // Below lg, a full-width table never gets narrower than its columns'
-      // sizes, or a flex column would be squeezed to nothing on a phone.
-      style={{ "--tbl-min-w": `${table.getTotalSize()}px` } as React.CSSProperties}
-      className={cn("table-fixed", fullWidth ? "w-full max-lg:min-w-[var(--tbl-min-w)]" : "w-auto")}
+      // Columns share the panel's width by their sizes, and scroll sideways
+      // rather than get narrower than them.
+      style={{ "--min-w": `${table.getTotalSize()}px` } as React.CSSProperties}
+      className={cn("table-fixed", fitsFromLg ? "max-lg:min-w-(--min-w)" : "min-w-(--min-w)")}
       containerClassName={cn(
-        "max-h-[72vh] overflow-y-auto",
+        "max-h-[calc(100dvh-120px)] min-h-80 overflow-y-auto",
         fillHeight && "lg:max-h-none lg:min-h-0 lg:flex-1",
       )}
     >
       <TableHeader>
         {table.getHeaderGroups().map((headerGroup) => (
-          <TableRow key={headerGroup.id} className="border-white/[0.06] hover:bg-transparent">
+          <TableRow key={headerGroup.id} className="border-0 hover:bg-transparent">
             {headerGroup.headers.map((header) => {
               const meta = header.column.columnDef.meta
               const headerEl = header.isPlaceholder
@@ -215,15 +206,11 @@ export function DataTable<TData>({
               // reused whether or not the card links out to docs.
               const cardBody = description ? (
                 <>
-                  <p className="text-sm font-semibold text-white">{meta?.label}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-300 [text-wrap:wrap]">
+                  <p className="text-sm font-semibold text-ink">{meta?.label}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-ink [text-wrap:wrap]">
                     {description}
                   </p>
-                  {meta?.advanced ? (
-                    <p className="mt-2 flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">
-                      <span aria-hidden>*</span> Advanced metric
-                    </p>
-                  ) : null}
+                  {meta?.advanced ? <p className="mt-2 text-caption">Advanced metric</p> : null}
                 </>
               ) : null
 
@@ -231,7 +218,7 @@ export function DataTable<TData>({
                 <TableHead
                   key={header.id}
                   style={meta?.flex ? undefined : { width: header.getSize() }}
-                  className="sticky top-0 z-10 border-b border-white/[0.06] bg-[var(--panel-raised)]/95 px-2 py-1 align-middle backdrop-blur supports-[backdrop-filter]:bg-[var(--panel-raised)]/85 first:pl-4 last:pr-4"
+                  className="sticky top-0 z-10 h-auto border-y border-line bg-raised px-0 first:pl-3.5"
                 >
                   {description ? (
                     <HoverCard>
@@ -240,23 +227,23 @@ export function DataTable<TData>({
                       </HoverCardTrigger>
                       <HoverCardContent
                         side="top"
-                        className="max-w-xs rounded-md border border-white/[0.08] bg-[var(--panel-raised)] p-0 text-left text-slate-300 shadow-xl"
+                        className="max-w-xs rounded-ctl border border-edge bg-raised p-0 text-left text-ink-2 shadow-none"
                       >
                         {meta?.docHref ? (
                           <Link
                             href={meta.docHref}
-                            className="group/doc block rounded-md p-4 transition-colors hover:bg-white/[0.03] focus-visible:bg-white/[0.03] focus-visible:outline-none"
+                            className="group/doc block p-3.5 transition-colors hover:bg-white/3 focus-visible:outline-2 focus-visible:outline-white"
                           >
                             {cardBody}
-                            <p className="mt-2 flex items-center gap-1 text-xs font-medium text-slate-400 group-hover/doc:text-white">
+                            <p className="mt-2 flex items-center gap-1 text-caption font-medium group-hover/doc:text-ink">
                               View documentation
                               <ArrowUpRight className="size-3.5" />
                             </p>
                           </Link>
                         ) : (
-                          <div className="p-4">
+                          <div className="p-3.5">
                             {cardBody}
-                            <p className="mt-2 text-xs text-slate-500 italic">Click to sort</p>
+                            <p className="mt-2 text-caption">Click to sort</p>
                           </div>
                         )}
                       </HoverCardContent>
@@ -269,7 +256,7 @@ export function DataTable<TData>({
                       aria-hidden
                       className="pointer-events-none absolute inset-x-2 bottom-0 h-0.5 overflow-hidden"
                     >
-                      <span className="stat-loading-bar absolute inset-y-0 w-2/5 rounded-full bg-[var(--ac-live)]" />
+                      <span className="stat-loading-bar absolute inset-y-0 w-2/5 rounded-full bg-gold" />
                     </span>
                   )}
                 </TableHead>
@@ -292,15 +279,12 @@ export function DataTable<TData>({
                 onRowClick={onRowClick}
                 staleColumns={staleColumns}
                 flash={flash}
-                columnStats={columnStats}
+                columnValues={columnValues}
               />
             ))
         ) : (
-          <TableRow className="border-white/[0.05] hover:bg-transparent">
-            <TableCell
-              colSpan={columns.length}
-              className="h-24 px-4 text-center text-sm text-slate-400"
-            >
+          <TableRow className="hover:bg-transparent">
+            <TableCell colSpan={columns.length} className="h-[90px] text-center text-sm text-ink-2">
               No results.
             </TableCell>
           </TableRow>

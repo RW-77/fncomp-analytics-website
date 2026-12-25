@@ -128,7 +128,7 @@ export const PLAYER_STATS: PlayerStat[] = [
   },
   {
     key: "shotAttempts",
-    label: "Shots Attempts",
+    label: "Shot Attempts",
     header: "Shot Attempts",
     group: "Accuracy",
     description: "Total shots attempted onto exposed enemy players.",

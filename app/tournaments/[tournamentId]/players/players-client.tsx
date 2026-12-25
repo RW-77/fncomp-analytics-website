@@ -42,12 +42,9 @@ export default function PlayersClient({ matches, ...view }: Props) {
   return (
     <>
       <FilterBar matches={matches} filters={filters} onChange={changeFilters} />
-      {/* .players-table carries this table's type and row-height tokens
-          (--tbl-*, globals.css), so they don't reach the leaderboard's table;
-          data-heatmap turns on the percentile tint. */}
-      <div
-        className="players-table overflow-hidden rounded-md bg-[var(--panel)]"
-        data-heatmap={heatmap ? "" : undefined}
+      <section
+        className="overflow-hidden rounded-panel bg-panel"
+        data-heatmap={heatmap ? "" : undefined} // tints the cells (globals.css)
       >
         <TableToolbar
           end={
@@ -65,10 +62,10 @@ export default function PlayersClient({ matches, ...view }: Props) {
             </>
           }
         >
-          <TableSearch table={table} columnId="player" placeholder="Search players..." />
+          <TableSearch table={table} columnId="player" placeholder="Search players" />
         </TableToolbar>
         <DataTable table={table} staleColumns={staleColumns} flash={flash} />
-      </div>
+      </section>
     </>
   )
 }

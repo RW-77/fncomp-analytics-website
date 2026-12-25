@@ -7,29 +7,32 @@ import { Flag } from "@/components/common/flag"
 import type { PlayerRow } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-import { headType, SortableHeader, StatCell, statHeader } from "../table-cells"
+import {
+  nameType,
+  RankCell,
+  RankHeader,
+  SortableHeader,
+  StatCell,
+  statHeader,
+} from "../table-cells"
 import { PLAYER_STATS } from "./stats"
 
 export const columns: ColumnDef<PlayerRow>[] = [
   {
-    // Display-only rank: the row's 1-based position in the currently displayed
-    // (filtered + sorted) order, so it renumbers when the user re-sorts. Not a
-    // data field — no accessor — and deliberately non-sortable/non-hideable.
+    // The row's place under the current sort. It isn't in the data, and a
+    // search doesn't change it: whoever is 14th still says 14.
     id: "rank",
     enableSorting: false,
     enableHiding: false,
-    size: 48,
+    size: 44,
     meta: { label: "Rank", icon: Hash },
-    header: () => <div className={cn("px-2 text-left text-slate-400", headType)}>#</div>,
-    cell: ({ row, table }) => {
-      const position = table.getRowModel().rows.findIndex((r) => r.id === row.id) + 1
-      return <div className="pl-2 tabular-nums text-slate-500">{position}</div>
-    },
+    header: RankHeader,
+    cell: ({ row, table }) => <RankCell>{table.options.meta?.ranks?.get(row.id) ?? 0}</RankCell>,
   },
   {
     accessorKey: "player",
     enableHiding: false,
-    size: 180,
+    size: 186,
     meta: { label: "Player", description: "Player name.", icon: User },
     header: ({ column }) => (
       <SortableHeader
@@ -39,11 +42,9 @@ export const columns: ColumnDef<PlayerRow>[] = [
       />
     ),
     cell: ({ row }) => (
-      <div className="flex min-w-0 max-w-[280px] items-center gap-2" title={row.original.player}>
-        <Flag token={row.original.country} className="shrink-0" />
-        <span className="truncate text-[14px] font-medium text-white [font-family:var(--tbl-name-font,inherit)]">
-          {row.original.player}
-        </span>
+      <div className="flex min-w-0 items-center gap-2" title={row.original.player}>
+        <Flag token={row.original.country} className="shrink-0 text-[13px]" />
+        <span className={cn("truncate", nameType)}>{row.original.player}</span>
       </div>
     ),
   },

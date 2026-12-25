@@ -6,7 +6,7 @@ import { Flag } from "@/components/common/flag"
 import type { TeamPlayer } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-import { headType, StatCell, statHeader } from "../table-cells"
+import { headType, nameType, RankCell, RankHeader, StatCell, statHeader } from "../table-cells"
 
 export type LeaderboardRow = {
   // Stable identity for row selection; carried on the row, not rendered.
@@ -28,8 +28,8 @@ export const leaderboardColumns: ColumnDef<LeaderboardRow>[] = [
     accessorKey: "rank",
     enableSorting: false,
     size: 56,
-    header: () => <div className={cn("px-2 text-left text-slate-400", headType)}>#</div>,
-    cell: ({ row }) => <div className="pl-2 tabular-nums text-slate-500">{row.original.rank}</div>,
+    header: RankHeader,
+    cell: ({ row }) => <RankCell>{row.original.rank}</RankCell>,
   },
   {
     accessorKey: "team",
@@ -38,16 +38,13 @@ export const leaderboardColumns: ColumnDef<LeaderboardRow>[] = [
     // phone, and the other stats scroll.
     size: 200,
     meta: { label: "Team", flex: true },
-    header: () => <div className={cn("pl-1 text-left text-slate-400", headType)}>Team</div>,
+    header: () => <div className={cn("px-2 text-left text-ink-2", headType)}>Team</div>,
     cell: ({ row }) => (
-      <div
-        className="min-w-0 truncate font-medium text-white [font-family:var(--tbl-name-font,inherit)]"
-        title={row.original.team}
-      >
+      <div className={cn("min-w-0 truncate", nameType)} title={row.original.team}>
         {row.original.players.length > 0
           ? row.original.players.map((p, i) => (
               <span key={p.epicId} className="whitespace-nowrap">
-                {i > 0 && <span className="text-slate-500"> &amp; </span>}
+                {i > 0 && <span className="text-ink-2"> &amp; </span>}
                 <Flag token={p.flag} className="mx-1 align-[0.0em]" />
                 {p.name}
               </span>

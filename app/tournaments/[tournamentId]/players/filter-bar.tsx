@@ -6,9 +6,9 @@ import { DISTANCE_RANGE, DISTANCE_STEP, TIME_RANGE, TIME_STEP } from "@/lib/stat
 import { MatchSelect } from "./match-select"
 import type { Filters } from "./use-player-stats"
 
-// The match, distance and time filters, above the table. One left-aligned row
-// from lg up, with the Matches button and the two slider tracks on one
-// baseline.
+// The match, distance and time filters, above the table: one left-aligned row,
+// the Matches button level with the two sliders. On a phone, Matches takes its
+// own row so the sliders are wide enough to drag.
 export function FilterBar({
   matches,
   filters,
@@ -19,8 +19,8 @@ export function FilterBar({
   onChange: (change: Partial<Filters>) => void
 }) {
   return (
-    <div className="mb-2.5 flex flex-col gap-3 lg:flex-row lg:items-end">
-      <div className="w-full lg:w-40 lg:shrink-0">
+    <div className="flex flex-wrap items-end gap-x-3 gap-y-2 py-2">
+      <div className="max-sm:w-full">
         <MatchSelect
           items={matches}
           selectedIds={filters.matches}
@@ -28,7 +28,7 @@ export function FilterBar({
         />
       </div>
 
-      <div className="w-full lg:w-56 lg:shrink-0">
+      <div className="w-[190px] max-sm:w-0 max-sm:flex-1">
         <SliderRange
           label="Distance"
           value={filters.distance}
@@ -40,9 +40,9 @@ export function FilterBar({
         />
       </div>
 
-      <div className="w-full lg:w-56 lg:shrink-0">
+      <div className="w-[190px] max-sm:w-0 max-sm:flex-1">
         <SliderRange
-          label="Time Window"
+          label="Time window"
           value={filters.time}
           onValueChange={(time) => onChange({ time })}
           min={TIME_RANGE[0]}

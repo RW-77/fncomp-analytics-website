@@ -33,28 +33,29 @@ export default async function TournamentLayout({ params, children }: LayoutProps
   if (!shell) notFound()
 
   return (
-    <div className={`page-x py-6 ${lato.variable} ${plexMono.variable}`}>
-      {/* Header — integrated into the page, no card */}
-      <header className="mb-4">
-        <Link
-          href="/tournaments"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 transition-colors hover:text-slate-200"
-        >
-          <ArrowLeft className="size-3.5" />
-          Tournaments
-        </Link>
-
+    <div className={`page-x pb-8 ${lato.variable} ${plexMono.variable}`}>
+      {/* One row: back, title and dates, then region and day at the right end.
+          Each wraps to its own row when there isn't room. */}
+      <header className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 pt-3 pb-4">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Link
+            href="/tournaments"
+            aria-label="All tournaments"
+            title="All tournaments"
+            className="-ml-1.5 grid size-7 shrink-0 place-items-center rounded-ctl text-ink-2 transition-colors hover:bg-raised hover:text-ink focus-visible:outline-2 focus-visible:outline-white"
+          >
+            <ArrowLeft className="size-4" />
+          </Link>
+          <h1 className="min-w-0 font-title text-[28px] leading-[1.2] font-extrabold tracking-[-0.015em] text-ink">
+            {shell.title}
+          </h1>
+        </div>
+        <TournamentMeta eventWindows={shell.eventWindows} />
         <RegionDayToggles
           availableRegions={shell.availableRegions}
           regionToDays={shell.regionToDays}
           allDays={shell.allDays}
         />
-
-        <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-white sm:text-4xl [font-family:var(--font-onest)]">
-          {shell.title}
-        </h1>
-
-        <TournamentMeta eventWindows={shell.eventWindows} />
       </header>
 
       {/* Primary view switcher */}

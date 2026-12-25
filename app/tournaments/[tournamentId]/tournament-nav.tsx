@@ -7,6 +7,7 @@ import { usePathname, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { CUMULATIVE_DAY, DaySelection, resolveDay, resolveRegion } from "@/lib/tournaments"
 import type { SerializedEventWindow } from "@/lib/types"
+import { cn } from "@/lib/utils"
 
 const LEADERBOARD_TAB = { label: "Leaderboard", segment: "leaderboard" } as const
 const BASE_TABS = [
@@ -29,7 +30,7 @@ function useQuery(): Query {
 }
 
 // ---------------------------------------------------------------------------
-// Tab navigation — rendered outside the header card as a primary nav bar
+// Tab navigation
 // ---------------------------------------------------------------------------
 
 type TabNavProps = { tournamentId: string; hasLeaderboard: boolean }
@@ -63,7 +64,10 @@ function TabNavView({
   const currentSegment = pathname.split("/").at(-1)
 
   return (
-    <nav className="mb-4 inline-flex items-center gap-1 rounded-[7px] bg-[var(--panel)] p-1">
+    <nav
+      aria-label="Tournament views"
+      className="flex w-fit items-center gap-[3px] rounded-panel bg-panel p-[3px]"
+    >
       {tabs.map(({ label, segment }) => {
         const isActive = currentSegment === segment
         return (
@@ -71,12 +75,12 @@ function TabNavView({
             key={segment}
             href={`/tournaments/${tournamentId}/${segment}${query}`}
             aria-current={isActive ? "page" : undefined}
-            className={[
-              "rounded-[5px] px-7 py-3 text-base transition-colors",
+            className={cn(
+              "flex h-[38px] items-center rounded-[4px] px-5 text-[14.5px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-white",
               isActive
-                ? "bg-[var(--ac-tab-bg)] font-semibold text-[var(--ac-tab-fg)] ring-1 ring-inset ring-[var(--ac-tab-ring)]"
-                : "font-medium text-slate-400 hover:bg-white/[0.05] hover:text-slate-200",
-            ].join(" ")}
+                ? "bg-gold-tint font-semibold text-gold"
+                : "font-medium text-ink-2 hover:bg-white/5 hover:text-ink",
+            )}
           >
             {label}
           </Link>
@@ -85,11 +89,6 @@ function TabNavView({
     </nav>
   )
 }
-
-const PILL_ACTIVE =
-  "h-7 rounded-md bg-[var(--ac-pill-bg)] px-3 text-xs font-semibold text-[var(--ac-pill-fg)] hover:bg-[var(--ac-pill-hover)]"
-const PILL_IDLE =
-  "h-7 rounded-md px-3 text-xs font-medium text-slate-400 hover:bg-white/[0.06] hover:text-slate-200"
 
 // ---------------------------------------------------------------------------
 // Region + Day toggles — compact, no section labels
@@ -141,18 +140,13 @@ function RegionDayTogglesView({
   if (!showRegionToggle && !showDayToggle) return null
 
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:ml-auto">
       {showRegionToggle && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-[5px]">
           {availableRegions.map((region) => {
             const isActive = region === effectiveRegion
             return (
-              <Button
-                asChild
-                key={region}
-                variant={isActive ? "default" : "outline"}
-                className={isActive ? PILL_ACTIVE : PILL_IDLE}
-              >
+              <Button asChild key={region} size="xs" variant={isActive ? "primary" : "quiet"}>
                 <Link href={buildUrl(region, null)}>{region}</Link>
               </Button>
             )
@@ -160,30 +154,19 @@ function RegionDayTogglesView({
         </div>
       )}
 
-      {showRegionToggle && showDayToggle && (
-        <div className="h-4 w-px bg-white/[0.08]" aria-hidden />
-      )}
+      {showRegionToggle && showDayToggle && <div className="h-4 w-px bg-edge" aria-hidden />}
 
       {showDayToggle && (
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-[5px]">
           {availableDays.map((day) => {
             const isActive = effectiveDay === day
             return (
-              <Button
-                asChild
-                key={day}
-                variant={isActive ? "default" : "outline"}
-                className={isActive ? PILL_ACTIVE : PILL_IDLE}
-              >
+              <Button asChild key={day} size="xs" variant={isActive ? "primary" : "quiet"}>
                 <Link href={buildUrl(effectiveRegion, day)}>Day {day}</Link>
               </Button>
             )
           })}
-          <Button
-            asChild
-            variant={effectiveDay === CUMULATIVE_DAY ? "default" : "outline"}
-            className={effectiveDay === CUMULATIVE_DAY ? PILL_ACTIVE : PILL_IDLE}
-          >
+          <Button asChild size="xs" variant={effectiveDay === CUMULATIVE_DAY ? "primary" : "quiet"}>
             <Link href={buildUrl(effectiveRegion, CUMULATIVE_DAY)}>All days</Link>
           </Button>
         </div>
@@ -193,7 +176,7 @@ function RegionDayTogglesView({
 }
 
 // ---------------------------------------------------------------------------
-// Metadata line (match count + date range) — reactive to region/day URL params
+// Match count and dates — reactive to region/day URL params
 // ---------------------------------------------------------------------------
 
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -204,8 +187,10 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
 
 function formatDateRange(startTime: Date | null, endTime: Date | null) {
   if (!startTime && !endTime) return "Date unavailable"
-  if (startTime && endTime)
-    return `${dateFormatter.format(startTime)} – ${dateFormatter.format(endTime)}`
+  if (startTime && endTime) {
+    const [from, to] = [dateFormatter.format(startTime), dateFormatter.format(endTime)]
+    return from === to ? from : `${from} – ${to}`
+  }
   return dateFormatter.format(startTime ?? endTime ?? new Date())
 }
 
@@ -249,14 +234,9 @@ function TournamentMetaView({
   const endTime = endTimes.length ? new Date(Math.max(...endTimes.map((d) => d.getTime()))) : null
 
   return (
-    <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-slate-400">
-      <span>
-        <span className="font-semibold text-slate-200 tabular-nums">{totalMatches}</span> matches
-      </span>
-      <span aria-hidden className="text-slate-600">
-        ·
-      </span>
-      <span className="tabular-nums">{formatDateRange(startTime, endTime)}</span>
-    </div>
+    <p className="font-title text-control text-ink-2">
+      {totalMatches} {totalMatches === 1 ? "match" : "matches"},{" "}
+      {formatDateRange(startTime, endTime)}
+    </p>
   )
 }
