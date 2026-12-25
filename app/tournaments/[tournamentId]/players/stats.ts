@@ -29,7 +29,9 @@ export type PlayerStat = {
   description: string
   icon: LucideIcon
   docHref: string
-  format: (value: number) => string
+  // How it's written. A ratio or percent is worked out from two totals, so
+  // it's never added up, averaged or divided by a number of matches.
+  kind: "count" | "duration" | "ratio" | "percent"
   // Set where a higher value is plainly better: the heatmap tints these.
   higherIsBetter?: boolean
   // A derived metric rather than a raw count.
@@ -40,13 +42,23 @@ const count = (value: number) =>
   Number.isInteger(value)
     ? value.toLocaleString()
     : value.toLocaleString(undefined, { maximumFractionDigits: 1 })
-const ratio = (value: number) => value.toFixed(2)
-const percent = (value: number) => `${value.toFixed(1)}%`
+
 // Seconds as "1h 25m" ("0h 49m" under an hour, so the column reads evenly).
 const duration = (value: number) => {
   const minutes = Math.round(value / 60)
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
 }
+
+const FORMATS: Record<PlayerStat["kind"], (value: number) => string> = {
+  count,
+  duration,
+  ratio: (value) => value.toFixed(2),
+  percent: (value) => `${value.toFixed(1)}%`,
+}
+
+export const formatStat = (stat: PlayerStat, value: number) => FORMATS[stat.kind](value)
+
+export const isRatio = (stat: PlayerStat) => stat.kind === "ratio" || stat.kind === "percent"
 
 export const PLAYER_STATS: PlayerStat[] = [
   {
@@ -57,7 +69,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     description: "Total eliminations.",
     icon: Skull,
     docHref: "/docs/basic-statistics",
-    format: count,
+    kind: "count",
     higherIsBetter: true,
   },
   {
@@ -68,7 +80,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     description: "Total damage dealt to opponents.",
     icon: Sword,
     docHref: "/docs/basic-statistics",
-    format: count,
+    kind: "count",
     higherIsBetter: true,
   },
   {
@@ -79,7 +91,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     description: "Total damage taken.",
     icon: Shield,
     docHref: "/docs/basic-statistics",
-    format: count,
+    kind: "count",
   },
   {
     key: "damageRatio",
@@ -89,7 +101,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     description: "Damage dealt divided by damage received.",
     icon: Scale,
     docHref: "/docs/basic-statistics",
-    format: ratio,
+    kind: "ratio",
     higherIsBetter: true,
   },
   {
@@ -100,7 +112,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     description: "Total shots taken.",
     icon: Crosshair,
     docHref: "/docs/basic-statistics",
-    format: count,
+    kind: "count",
   },
   {
     key: "damageContribution",
@@ -110,7 +122,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     description: "Total damage contribution onto team eliminations.",
     icon: PieChart,
     docHref: "/docs/dce",
-    format: count,
+    kind: "count",
     higherIsBetter: true,
     advanced: true,
   },
@@ -122,7 +134,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     description: "Assists onto team eliminations.",
     icon: Users,
     docHref: "/docs/assists",
-    format: count,
+    kind: "count",
     higherIsBetter: true,
     advanced: true,
   },
@@ -134,7 +146,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     description: "Total shots attempted onto exposed enemy players.",
     icon: Target,
     docHref: "/docs/shot-attempts",
-    format: count,
+    kind: "count",
     advanced: true,
   },
   {
@@ -145,7 +157,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     description: "Percentage of shots that landed.",
     icon: Percent,
     docHref: "/docs/accuracy",
-    format: percent,
+    kind: "percent",
     higherIsBetter: true,
     advanced: true,
   },
@@ -157,7 +169,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     description: "Total time spent alive, summed across matches.",
     icon: Timer,
     docHref: "/docs/basic-statistics",
-    format: duration,
+    kind: "duration",
     higherIsBetter: true,
   },
   {
@@ -168,7 +180,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     description: "Structures placed.",
     icon: Hammer,
     docHref: "/docs/basic-statistics",
-    format: count,
+    kind: "count",
   },
   {
     key: "rebooted",
@@ -178,7 +190,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     description: "Times this player was rebooted back into the match.",
     icon: RotateCcw,
     docHref: "/docs/basic-statistics",
-    format: count,
+    kind: "count",
   },
   {
     key: "rebootedOthers",
@@ -188,7 +200,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     description: "Times this player rebooted a teammate.",
     icon: HeartPulse,
     docHref: "/docs/basic-statistics",
-    format: count,
+    kind: "count",
     higherIsBetter: true,
   },
   {
@@ -199,7 +211,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     description: "Times this player was revived from a knockdown.",
     icon: PersonStanding,
     docHref: "/docs/basic-statistics",
-    format: count,
+    kind: "count",
   },
   {
     key: "revivedOthers",
@@ -209,7 +221,15 @@ export const PLAYER_STATS: PlayerStat[] = [
     description: "Times this player revived a knocked teammate.",
     icon: HandHeart,
     docHref: "/docs/basic-statistics",
-    format: count,
+    kind: "count",
     higherIsBetter: true,
   },
 ]
+
+const BY_KEY = new Map(PLAYER_STATS.map((stat) => [stat.key, stat]))
+
+export function getStat(key: string): PlayerStat {
+  const stat = BY_KEY.get(key)
+  if (!stat) throw new Error(`Unknown stat: ${key}`)
+  return stat
+}

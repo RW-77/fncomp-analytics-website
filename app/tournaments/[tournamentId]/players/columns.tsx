@@ -15,7 +15,7 @@ import {
   StatCell,
   statHeader,
 } from "../table-cells"
-import { PLAYER_STATS } from "./stats"
+import { formatStat, PLAYER_STATS } from "./stats"
 
 export const columns: ColumnDef<PlayerRow>[] = [
   {
@@ -48,10 +48,12 @@ export const columns: ColumnDef<PlayerRow>[] = [
       </div>
     ),
   },
-  ...PLAYER_STATS.map(({ key, header, format, ...meta }): ColumnDef<PlayerRow> => ({
-    accessorKey: key,
-    meta,
-    header: statHeader(header),
-    cell: ({ getValue }) => <StatCell value={getValue<number | null>()} format={format} />,
+  ...PLAYER_STATS.map((stat): ColumnDef<PlayerRow> => ({
+    accessorKey: stat.key,
+    meta: stat,
+    header: statHeader(stat.header),
+    cell: ({ getValue }) => (
+      <StatCell value={getValue<number | null>()} format={(value) => formatStat(stat, value)} />
+    ),
   })),
 ]
