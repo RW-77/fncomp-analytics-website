@@ -8,7 +8,8 @@ export function textWidth(text: string, size: number, weight: number, family: st
   return context.measureText(text).width
 }
 
-// Breaks text into lines no wider than `max`.
+// Breaks text into lines no wider than `max`, inside a word only if the word
+// is wider than a line by itself.
 export function wrapText(
   text: string,
   size: number,
@@ -16,15 +17,25 @@ export function wrapText(
   family: string,
   max: number,
 ): string[] {
+  const fits = (line: string) => textWidth(line, size, weight, family) <= max
   const lines: string[] = []
   let line = ""
   // Not \s, which also splits at the non-breaking spaces.
   for (const word of text.split(" ")) {
     const longer = line ? `${line} ${word}` : word
-    if (line && textWidth(longer, size, weight, family) > max) {
-      lines.push(line)
-      line = word
-    } else line = longer
+    if (fits(longer)) {
+      line = longer
+      continue
+    }
+    if (line) lines.push(line)
+    line = ""
+    for (const letter of word) {
+      if (line && !fits(line + letter)) {
+        lines.push(line)
+        line = ""
+      }
+      line += letter
+    }
   }
   return [...lines, line]
 }

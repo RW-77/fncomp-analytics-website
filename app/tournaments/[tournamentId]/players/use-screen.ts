@@ -24,8 +24,13 @@ export function useScreen({
     window.history.pushState({ [HISTORY_KEY]: "graph" }, "")
     setScreen("graph")
   }, [])
-  // The popstate this causes is what changes the screen.
-  const back = useCallback(() => window.history.back(), [])
+  const back = useCallback(() => {
+    // The popstate this causes is what changes the screen. After coming back
+    // from another tab by its link, though, the graph is still open but the
+    // entry before this one is that tab.
+    if (window.history.state?.[HISTORY_KEY] === "graph") window.history.back()
+    else setScreen("picking")
+  }, [])
   const cancel = useCallback(() => {
     onCancel()
     setScreen("table")

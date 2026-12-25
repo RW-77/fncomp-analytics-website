@@ -131,7 +131,7 @@ function LoadedGraphPage({
           <ArrowLeft />
           Back to table
         </Button>
-        <div className="flex min-w-0 flex-[1_1_260px] items-center gap-2.5 max-md:order-1 max-md:basis-full">
+        <div className="flex min-w-0 flex-[1_1_260px] items-center gap-2.5 max-lg:order-1 max-lg:basis-full">
           <Input
             aria-label="Title"
             maxLength={MAX_TITLE}
@@ -149,9 +149,9 @@ function LoadedGraphPage({
             </button>
           )}
         </div>
-        {/* On a phone, Save stays beside Back, and the title and size take a
-            line each under them. */}
-        <div className="max-md:order-2">
+        {/* Where they don’t all fit, Save stays beside Back, and the title and size
+            take a line each under them. */}
+        <div className="max-lg:order-2">
           <Segmented
             label="Size"
             showLabel
@@ -167,7 +167,7 @@ function LoadedGraphPage({
           variant="primary"
           onClick={save}
           disabled={saving === "saving"}
-          className="max-md:ml-auto md:ml-1.5"
+          className="max-lg:ml-auto lg:ml-1.5"
         >
           <Download />
           Save
