@@ -1,12 +1,12 @@
 "use client"
 
-import type { ColumnDef, HeaderContext } from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 
 import { Flag } from "@/components/common/flag"
 import type { TeamPlayer } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-import { headType, SortableHeader } from "../table-header"
+import { headType, StatCell, statHeader } from "../table-cells"
 
 export type LeaderboardRow = {
   // Stable identity for row selection; carried on the row, not rendered.
@@ -21,28 +21,6 @@ export type LeaderboardRow = {
   matches: number
   wins: number
   kills: number
-}
-
-function StatCell({ value }: { value: number }) {
-  return (
-    <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
-      {value.toLocaleString()}
-    </div>
-  )
-}
-
-// Headers sort descending first (more is better on every stat here).
-function statHeader(label: string) {
-  return function StatHeader({ column }: HeaderContext<LeaderboardRow, unknown>) {
-    return (
-      <SortableHeader
-        label={label}
-        align="center"
-        onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")}
-        sorted={column.getIsSorted()}
-      />
-    )
-  }
 }
 
 export const leaderboardColumns: ColumnDef<LeaderboardRow>[] = [

@@ -1,10 +1,12 @@
 "use client"
 
+import type { HeaderContext } from "@tanstack/react-table"
 import { ArrowDown, ArrowUp } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-// The sortable column header shared by the players and leaderboard tables.
+// The column headers and stat cells shared by the players and leaderboard
+// tables.
 
 // Header typography comes from the --tbl-head-* tokens (set on
 // .players-table and .leaderboard-table in globals.css); unset, it's the
@@ -53,5 +55,40 @@ export function SortableHeader({
         />
       </span>
     </button>
+  )
+}
+
+// A stat's column header: centered, and sorting highest first on the first
+// click.
+export function statHeader(label: string) {
+  return function StatHeader<TData>({ column }: HeaderContext<TData, unknown>) {
+    return (
+      <SortableHeader
+        label={label}
+        align="center"
+        onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")}
+        sorted={column.getIsSorted()}
+      />
+    )
+  }
+}
+
+// A stat's value, or a muted dash when it has none (a ratio with nothing to
+// divide by, or a field the row doesn't carry).
+export function StatCell({
+  value,
+  format = (v) => v.toLocaleString(),
+}: {
+  value: number | null | undefined
+  format?: (value: number) => string
+}) {
+  return (
+    <div className="text-center text-slate-200 tabular-nums [font-weight:var(--tbl-num-weight,500)]">
+      {value == null || Number.isNaN(value) ? (
+        <span className="text-slate-500">—</span>
+      ) : (
+        format(value)
+      )}
+    </div>
   )
 }

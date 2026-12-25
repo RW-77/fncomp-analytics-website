@@ -4,6 +4,8 @@ import { useCallback, useMemo, useState, useTransition } from "react"
 
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/common/data-table"
+import { TableSearch, TableToolbar } from "@/components/common/table-toolbar"
+import { useDataTable } from "@/components/common/use-data-table"
 import type { LeaderboardData } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -13,6 +15,8 @@ import type { StandingGame } from "./standings-chart"
 
 // "cumulative" = all matches; a number = standings after that match (1-based).
 type Selection = "cumulative" | number
+
+const getRowId = (row: LeaderboardRow) => row.teamId
 
 function snapshot(data: LeaderboardData, upTo: number): LeaderboardRow[] {
   const totals = data.teams
@@ -65,6 +69,12 @@ export function LeaderboardClient({ data }: { data: LeaderboardData }) {
 
   const upTo = selected === "cumulative" ? data.matchCount : selected
   const rows = useMemo(() => snapshot(data, upTo), [data, upTo])
+  const table = useDataTable({
+    data: rows,
+    columns: leaderboardColumns,
+    getRowId,
+    initialSorting: [{ id: "points", desc: true }],
+  })
 
   // Default to the current rank-1 team until the user clicks a row.
   const activeTeamId = selectedTeamId ?? rows[0]?.teamId ?? null
@@ -127,10 +137,9 @@ export function LeaderboardClient({ data }: { data: LeaderboardData }) {
     }
   }, [data, activeTeamId, rows, upTo])
 
-  // Stable identities so the memoized DataTable rows aren't invalidated on every
-  // render (setState functions are already stable).
+  // A stable identity, so the memoized DataTable rows aren't invalidated on
+  // every render (setState functions are already stable).
   const handleRowClick = useCallback((row: LeaderboardRow) => setSelectedTeamId(row.teamId), [])
-  const getRowId = useCallback((row: LeaderboardRow) => row.teamId, [])
 
   // Switching matches recomputes the whole table; run it as a non-urgent
   // transition so the click stays responsive.
@@ -159,21 +168,16 @@ export function LeaderboardClient({ data }: { data: LeaderboardData }) {
 
       {/* .leaderboard-table carries the shared table type and row-height
           tokens (globals.css). */}
-      <div className="leaderboard-table lg:h-full lg:min-h-0">
+      <div className="leaderboard-table overflow-hidden rounded-md bg-[var(--panel)] lg:flex lg:h-full lg:min-h-0 lg:flex-col">
+        <TableToolbar>
+          <TableSearch table={table} columnId="team" placeholder="Search for a team" />
+        </TableToolbar>
         <DataTable
-          columns={leaderboardColumns}
-          data={rows}
+          table={table}
           fullWidth
           fillHeight
-          brand
-          getRowId={getRowId}
           selectedRowId={activeTeamId ?? undefined}
           onRowClick={handleRowClick}
-          showResultsCount={false}
-          searchColumnId="team"
-          searchPlaceholder="Search for a team"
-          showColumnManager={false}
-          initialSorting={[{ id: "points", desc: true }]}
         />
       </div>
 

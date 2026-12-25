@@ -1,0 +1,79 @@
+"use client"
+/* eslint-disable react-hooks/incompatible-library */
+
+import { useState } from "react"
+import {
+  type ColumnDef,
+  type ColumnFiltersState,
+  type ColumnOrderState,
+  type RowData,
+  type SortingState,
+  type VisibilityState,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getSortedRowModel,
+  useReactTable,
+} from "@tanstack/react-table"
+import type { LucideIcon } from "lucide-react"
+
+// Display metadata for a column (label, category, help text, icon). Lives on
+// TanStack's `column.meta` — the idiomatic home — and is read by both the
+// header and the column-manager drawer.
+declare module "@tanstack/react-table" {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  interface ColumnMeta<TData extends RowData, TValue> {
+    label: string
+    group?: string
+    description?: string
+    icon?: LucideIcon
+    // Flags a derived/composite metric (vs. a raw count) so the header's
+    // hover-card adds an "Advanced metric" line.
+    advanced?: boolean
+    // Fumadocs page explaining this stat, e.g. "/docs/accuracy". When set, the
+    // header hover-card becomes a link to it. Omit for stats without a doc page.
+    docHref?: string
+    // Give this column no fixed width so it absorbs the table's remaining space
+    // (used with the table's `fullWidth` mode). Below `lg` its `size` is the
+    // least it shrinks to before the table scrolls sideways.
+    flex?: boolean
+    // Set on stats where a higher value is plainly better: the table's
+    // heatmap tints these cells by percentile. Left off where more isn't
+    // clearly better (damage received, shots, builds, times rebooted).
+    higherIsBetter?: boolean
+  }
+}
+
+// A table's sorting, search and columns (which show, in what order). A page
+// calls this itself and passes the result to <DataTable>, <TableSearch> and
+// <ColumnManager>, so the state outlives any one of them.
+export function useDataTable<TData>({
+  data,
+  columns,
+  getRowId,
+  initialSorting = [],
+}: {
+  data: TData[]
+  columns: ColumnDef<TData>[]
+  getRowId?: (row: TData) => string
+  initialSorting?: SortingState
+}) {
+  const [sorting, setSorting] = useState<SortingState>(initialSorting)
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
+  const [columnOrder, setColumnOrder] = useState<ColumnOrderState>([])
+
+  return useReactTable({
+    data,
+    columns,
+    getRowId,
+    defaultColumn: { size: 76 },
+    getCoreRowModel: getCoreRowModel(),
+    onSortingChange: setSorting,
+    getSortedRowModel: getSortedRowModel(),
+    onColumnFiltersChange: setColumnFilters,
+    getFilteredRowModel: getFilteredRowModel(),
+    onColumnVisibilityChange: setColumnVisibility,
+    onColumnOrderChange: setColumnOrder,
+    state: { sorting, columnFilters, columnVisibility, columnOrder },
+  })
+}

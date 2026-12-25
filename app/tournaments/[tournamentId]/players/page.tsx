@@ -10,7 +10,7 @@ import {
 } from "@/lib/tournament-view"
 
 import { TournamentTableSkeleton } from "../tournament-table-skeleton"
-import TournamentStatsClient from "../tournamentStatsClient"
+import PlayersClient from "./players-client"
 
 type PageProps = {
   params: Promise<{ tournamentId: string }>
@@ -47,7 +47,7 @@ async function Players({ params, searchParams }: PageProps) {
   const { matches, rows } = await getInitialPlayerStats(tournamentId, view.region, view.day)
 
   return (
-    <TournamentStatsClient
+    <PlayersClient
       key={`${view.region ?? "all"}-${view.day ?? "none"}`}
       tournamentId={tournamentId}
       region={view.region}

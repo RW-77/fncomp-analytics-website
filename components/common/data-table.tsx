@@ -1,26 +1,15 @@
 "use client"
-/* eslint-disable react-hooks/incompatible-library */
 
 import * as React from "react"
-import Image from "next/image"
 import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 import {
-  ColumnDef,
-  ColumnFiltersState,
-  ColumnOrderState,
-  Row,
-  SortingState,
-  VisibilityState,
+  type ColumnDef,
+  type Row,
+  type Table as TableState,
   flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getSortedRowModel,
-  useReactTable,
 } from "@tanstack/react-table"
 
-import { ColumnManager } from "@/components/common/column-manager"
-import { Input } from "@/components/ui/input"
 import {
   Table,
   TableBody,
@@ -164,27 +153,24 @@ const DataTableRow = React.memo(
     prev.columnStats === next.columnStats,
 ) as typeof DataTableRowImpl
 
-interface DataTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[]
-  data: TData[]
-  initialSorting?: SortingState
-  label?: string
-  // Show the FNAnalytics logo and a small wordmark at the top left in place
-  // of `label` and the results count.
-  brand?: boolean
-  // A "Heatmap | Off" toggle in the toolbar, left of Columns. The caller owns the
-  // state (and applies it, e.g. as an attribute its CSS keys off).
-  heatmap?: { on: boolean; onChange: (on: boolean) => void }
-  showResultsCount?: boolean
-  searchColumnId?: string
-  searchPlaceholder?: string
-  showColumnManager?: boolean
+// The table itself: headers over rows that scroll inside their own box. Its
+// sort, search and columns come from the page's useDataTable, and the page
+// draws the panel around it and anything above it (see TableToolbar).
+export function DataTable<TData>({
+  table,
+  fullWidth = false,
+  fillHeight = false,
+  selectedRowId,
+  onRowClick,
+  staleColumns,
+  flash,
+}: {
+  table: TableState<TData>
   fullWidth?: boolean
   // Fill the parent's height and let the row area scroll within it, instead of
-  // the default self-sizing card capped at max-h-[72vh]. Used where the table
+  // the default self-sizing box capped at max-h-[72vh]. Used where the table
   // shares a fixed-height row with a sibling (see the leaderboard).
   fillHeight?: boolean
-  getRowId?: (row: TData) => string
   selectedRowId?: string
   onRowClick?: (row: TData) => void
   // Column ids whose values are out of date while new data loads: their cells
@@ -192,58 +178,9 @@ interface DataTableProps<TData, TValue> {
   // rows are memoized on it).
   staleColumns?: ReadonlySet<string>
   flash?: CellFlash
-}
-
-export function DataTable<TData, TValue>({
-  columns,
-  data,
-  initialSorting = [],
-  label,
-  brand = false,
-  heatmap,
-  showResultsCount = true,
-  searchColumnId = "player",
-  searchPlaceholder = "Search players...",
-  showColumnManager = true,
-  fullWidth = false,
-  fillHeight = false,
-  getRowId,
-  selectedRowId,
-  onRowClick,
-  staleColumns,
-  flash,
-}: DataTableProps<TData, TValue>) {
-  const [sorting, setSorting] = React.useState<SortingState>(initialSorting)
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
-  const [columnOrder, setColumnOrder] = React.useState<ColumnOrderState>([])
-
-  const table = useReactTable({
-    data,
-    columns,
-    getRowId,
-    defaultColumn: { size: 76 },
-    getCoreRowModel: getCoreRowModel(),
-    onSortingChange: setSorting,
-    getSortedRowModel: getSortedRowModel(),
-    onColumnFiltersChange: setColumnFilters,
-    getFilteredRowModel: getFilteredRowModel(),
-    onColumnVisibilityChange: setColumnVisibility,
-    onColumnOrderChange: setColumnOrder,
-    state: {
-      sorting,
-      columnFilters,
-      columnVisibility,
-      columnOrder,
-    },
-  })
-
-  const rowCount = table.getFilteredRowModel().rows.length
-
-  const columnStats = React.useMemo(
-    () => computeColumnStats(data, columns as ColumnDef<TData, unknown>[]),
-    [data, columns],
-  )
+}) {
+  const { data, columns } = table.options
+  const columnStats = React.useMemo(() => computeColumnStats(data, columns), [data, columns])
 
   // Layout signature passed to each (memoized) row so a column reorder or
   // visibility change forces the body to re-render in step with the header.
@@ -253,212 +190,122 @@ export function DataTable<TData, TValue>({
     .join(",")
 
   return (
-    <div
-      className={cn(
-        "overflow-hidden rounded-md bg-[var(--panel)]",
-        fillHeight && "lg:flex lg:h-full lg:min-h-0 lg:flex-col",
+    <Table
+      aria-busy={staleColumns !== undefined && staleColumns.size > 0}
+      // Below lg, a full-width table never gets narrower than its columns'
+      // sizes, or a flex column would be squeezed to nothing on a phone.
+      style={{ "--tbl-min-w": `${table.getTotalSize()}px` } as React.CSSProperties}
+      className={cn("table-fixed", fullWidth ? "w-full max-lg:min-w-[var(--tbl-min-w)]" : "w-auto")}
+      containerClassName={cn(
+        "max-h-[72vh] overflow-y-auto",
+        fillHeight && "lg:max-h-none lg:min-h-0 lg:flex-1",
       )}
     >
-      <div className="flex flex-col gap-3 border-b border-white/[0.06] px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-          {brand ? (
-            <div className="flex shrink-0 items-center gap-0.5">
-              <Image
-                src="/fnanalytics_logo.png"
-                alt=""
-                width={38}
-                height={38}
-                className="size-7 shrink-0 -translate-y-[2px]"
-              />
-              <span className="font-[family-name:var(--font-sora)] text-[15px] font-bold text-white">
-                FNAnalytics
-              </span>
-            </div>
-          ) : (
-            (label || showResultsCount) && (
-              <div className="min-w-[112px]">
-                {label && (
-                  <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-slate-500">
-                    {label}
-                  </div>
-                )}
-                {showResultsCount && (
-                  <div className={`text-sm text-slate-300${label ? " mt-1" : ""}`}>
-                    <span className="font-semibold text-white tabular-nums">{rowCount}</span>{" "}
-                    results
-                  </div>
-                )}
-              </div>
-            )
-          )}
+      <TableHeader>
+        {table.getHeaderGroups().map((headerGroup) => (
+          <TableRow key={headerGroup.id} className="border-white/[0.06] hover:bg-transparent">
+            {headerGroup.headers.map((header) => {
+              const meta = header.column.columnDef.meta
+              const headerEl = header.isPlaceholder
+                ? null
+                : flexRender(header.column.columnDef.header, header.getContext())
+              const description = header.isPlaceholder ? undefined : meta?.description
 
-          <Input
-            placeholder={searchPlaceholder}
-            value={(table.getColumn(searchColumnId)?.getFilterValue() as string) ?? ""}
-            onChange={(event) =>
-              table.getColumn(searchColumnId)?.setFilterValue(event.target.value)
-            }
-            className="h-9 w-full rounded-[4px] border-0 bg-[var(--panel-selected)] text-slate-100 shadow-none placeholder:text-slate-500 focus-visible:bg-[#303034] focus-visible:ring-0 sm:w-64 dark:bg-[var(--panel-selected)] dark:focus-visible:bg-[#303034]"
-          />
-        </div>
-
-        {(heatmap || showColumnManager) && (
-          <div className="flex items-center gap-2">
-            {heatmap && (
-              <div
-                role="radiogroup"
-                aria-label="Heatmap"
-                className="flex h-9 items-center gap-0.5 rounded-md bg-[var(--panel-raised)] p-[3px]"
-              >
-                {(
-                  [
-                    [true, "Heatmap"],
-                    [false, "Off"],
-                  ] as const
-                ).map(([value, text]) => (
-                  <button
-                    key={text}
-                    type="button"
-                    role="radio"
-                    aria-checked={heatmap.on === value}
-                    onClick={() => heatmap.onChange(value)}
-                    className={cn(
-                      "h-full rounded-[4px] px-3 text-sm font-medium outline-none transition-colors focus-visible:ring-1 focus-visible:ring-white/30",
-                      heatmap.on === value
-                        ? "bg-[var(--ac-tab-bg)] text-[var(--ac-tab-fg)]"
-                        : "text-slate-400 hover:text-white",
-                    )}
-                  >
-                    {text}
-                  </button>
-                ))}
-              </div>
-            )}
-            {showColumnManager && <ColumnManager table={table} />}
-          </div>
-        )}
-      </div>
-
-      <Table
-        aria-busy={staleColumns !== undefined && staleColumns.size > 0}
-        // Below lg, a full-width table never gets narrower than its columns'
-        // sizes, or a flex column would be squeezed to nothing on a phone.
-        style={{ "--tbl-min-w": `${table.getTotalSize()}px` } as React.CSSProperties}
-        className={cn(
-          "table-fixed",
-          fullWidth ? "w-full max-lg:min-w-[var(--tbl-min-w)]" : "w-auto",
-        )}
-        containerClassName={cn(
-          "max-h-[72vh] overflow-y-auto",
-          fillHeight && "lg:max-h-none lg:min-h-0 lg:flex-1",
-        )}
-      >
-        <TableHeader>
-          {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id} className="border-white/[0.06] hover:bg-transparent">
-              {headerGroup.headers.map((header) => {
-                const meta = header.column.columnDef.meta
-                const headerEl = header.isPlaceholder
-                  ? null
-                  : flexRender(header.column.columnDef.header, header.getContext())
-                const description = header.isPlaceholder ? undefined : meta?.description
-
-                // Shared card body (title + description + optional advanced note),
-                // reused whether or not the card links out to docs.
-                const cardBody = description ? (
-                  <>
-                    <p className="text-sm font-semibold text-white">{meta?.label}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-slate-300 [text-wrap:wrap]">
-                      {description}
+              // Shared card body (title + description + optional advanced note),
+              // reused whether or not the card links out to docs.
+              const cardBody = description ? (
+                <>
+                  <p className="text-sm font-semibold text-white">{meta?.label}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-300 [text-wrap:wrap]">
+                    {description}
+                  </p>
+                  {meta?.advanced ? (
+                    <p className="mt-2 flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">
+                      <span aria-hidden>*</span> Advanced metric
                     </p>
-                    {meta?.advanced ? (
-                      <p className="mt-2 flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-slate-500">
-                        <span aria-hidden>*</span> Advanced metric
-                      </p>
-                    ) : null}
-                  </>
-                ) : null
+                  ) : null}
+                </>
+              ) : null
 
-                return (
-                  <TableHead
-                    key={header.id}
-                    style={meta?.flex ? undefined : { width: header.getSize() }}
-                    className="sticky top-0 z-10 border-b border-white/[0.06] bg-[var(--panel-raised)]/95 px-2 py-1 align-middle backdrop-blur supports-[backdrop-filter]:bg-[var(--panel-raised)]/85 first:pl-4 last:pr-4"
-                  >
-                    {description ? (
-                      <HoverCard>
-                        <HoverCardTrigger asChild>
-                          <span className="flex w-full">{headerEl}</span>
-                        </HoverCardTrigger>
-                        <HoverCardContent
-                          side="top"
-                          className="max-w-xs rounded-md border border-white/[0.08] bg-[var(--panel-raised)] p-0 text-left text-slate-300 shadow-xl"
-                        >
-                          {meta?.docHref ? (
-                            <Link
-                              href={meta.docHref}
-                              className="group/doc block rounded-md p-4 transition-colors hover:bg-white/[0.03] focus-visible:bg-white/[0.03] focus-visible:outline-none"
-                            >
-                              {cardBody}
-                              <p className="mt-2 flex items-center gap-1 text-xs font-medium text-slate-400 group-hover/doc:text-white">
-                                View documentation
-                                <ArrowUpRight className="size-3.5" />
-                              </p>
-                            </Link>
-                          ) : (
-                            <div className="p-4">
-                              {cardBody}
-                              <p className="mt-2 text-xs text-slate-500 italic">Click to sort</p>
-                            </div>
-                          )}
-                        </HoverCardContent>
-                      </HoverCard>
-                    ) : (
-                      headerEl
-                    )}
-                    {staleColumns?.has(header.column.id) && (
-                      <span
-                        aria-hidden
-                        className="pointer-events-none absolute inset-x-2 bottom-0 h-0.5 overflow-hidden"
+              return (
+                <TableHead
+                  key={header.id}
+                  style={meta?.flex ? undefined : { width: header.getSize() }}
+                  className="sticky top-0 z-10 border-b border-white/[0.06] bg-[var(--panel-raised)]/95 px-2 py-1 align-middle backdrop-blur supports-[backdrop-filter]:bg-[var(--panel-raised)]/85 first:pl-4 last:pr-4"
+                >
+                  {description ? (
+                    <HoverCard>
+                      <HoverCardTrigger asChild>
+                        <span className="flex w-full">{headerEl}</span>
+                      </HoverCardTrigger>
+                      <HoverCardContent
+                        side="top"
+                        className="max-w-xs rounded-md border border-white/[0.08] bg-[var(--panel-raised)] p-0 text-left text-slate-300 shadow-xl"
                       >
-                        <span className="stat-loading-bar absolute inset-y-0 w-2/5 rounded-full bg-[var(--ac-live)]" />
-                      </span>
-                    )}
-                  </TableHead>
-                )
-              })}
-            </TableRow>
-          ))}
-        </TableHeader>
+                        {meta?.docHref ? (
+                          <Link
+                            href={meta.docHref}
+                            className="group/doc block rounded-md p-4 transition-colors hover:bg-white/[0.03] focus-visible:bg-white/[0.03] focus-visible:outline-none"
+                          >
+                            {cardBody}
+                            <p className="mt-2 flex items-center gap-1 text-xs font-medium text-slate-400 group-hover/doc:text-white">
+                              View documentation
+                              <ArrowUpRight className="size-3.5" />
+                            </p>
+                          </Link>
+                        ) : (
+                          <div className="p-4">
+                            {cardBody}
+                            <p className="mt-2 text-xs text-slate-500 italic">Click to sort</p>
+                          </div>
+                        )}
+                      </HoverCardContent>
+                    </HoverCard>
+                  ) : (
+                    headerEl
+                  )}
+                  {staleColumns?.has(header.column.id) && (
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-x-2 bottom-0 h-0.5 overflow-hidden"
+                    >
+                      <span className="stat-loading-bar absolute inset-y-0 w-2/5 rounded-full bg-[var(--ac-live)]" />
+                    </span>
+                  )}
+                </TableHead>
+              )
+            })}
+          </TableRow>
+        ))}
+      </TableHeader>
 
-        <TableBody>
-          {table.getRowModel().rows?.length ? (
-            table
-              .getRowModel()
-              .rows.map((row) => (
-                <DataTableRow
-                  key={row.id}
-                  row={row}
-                  isSelected={selectedRowId !== undefined && row.id === selectedRowId}
-                  columnSig={columnSig}
-                  onRowClick={onRowClick}
-                  staleColumns={staleColumns}
-                  flash={flash}
-                  columnStats={columnStats}
-                />
-              ))
-          ) : (
-            <TableRow className="border-white/[0.05] hover:bg-transparent">
-              <TableCell
-                colSpan={columns.length}
-                className="h-24 px-4 text-center text-sm text-slate-400"
-              >
-                No results.
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-    </div>
+      <TableBody>
+        {table.getRowModel().rows?.length ? (
+          table
+            .getRowModel()
+            .rows.map((row) => (
+              <DataTableRow
+                key={row.id}
+                row={row}
+                isSelected={selectedRowId !== undefined && row.id === selectedRowId}
+                columnSig={columnSig}
+                onRowClick={onRowClick}
+                staleColumns={staleColumns}
+                flash={flash}
+                columnStats={columnStats}
+              />
+            ))
+        ) : (
+          <TableRow className="border-white/[0.05] hover:bg-transparent">
+            <TableCell
+              colSpan={columns.length}
+              className="h-24 px-4 text-center text-sm text-slate-400"
+            >
+              No results.
+            </TableCell>
+          </TableRow>
+        )}
+      </TableBody>
+    </Table>
   )
 }
