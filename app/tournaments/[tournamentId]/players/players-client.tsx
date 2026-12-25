@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react"
 import dynamic from "next/dynamic"
-import { ChartLine } from "lucide-react"
+import { ChartLine, Users } from "lucide-react"
 
 import { ColumnManager } from "@/components/common/column-manager"
 import { DataTable } from "@/components/common/data-table"
@@ -15,20 +15,28 @@ import type { DaySelection } from "@/lib/tournaments"
 import type { PlayerRow } from "@/lib/types"
 
 import { columns } from "./columns"
+import type { CompareOptions } from "./compare/compare-layout"
 import { FilterBar } from "./filter-bar"
 import { DEFAULT_OPTIONS } from "./graph/options"
 import { GraphButtons } from "./graph-buttons"
 import { PickingTray } from "./picking-tray"
-import { colorOf, MAX_PLAYERS, MAX_STATS, usePicks } from "./use-picks"
+import { colorOf, MAX_COMPARED, MAX_PLAYERS, MAX_STATS, MIN_COMPARED, usePicks } from "./use-picks"
 import { usePlayerStats } from "./use-player-stats"
 import { useScreen } from "./use-screen"
 
-// Loaded when someone starts picking, so the table doesn't wait for it.
+// Each loaded when someone starts picking for it, so the table doesn't wait.
 const loadGraphPage = () => import("./graph/graph-page")
-const GraphPage = dynamic(loadGraphPage, {
-  ssr: false,
-  loading: () => <div className="min-h-[600px]" />,
-})
+const loadComparePage = () => import("./compare/compare-page")
+const Loading = () => <div className="min-h-[600px]" />
+const GraphPage = dynamic(loadGraphPage, { ssr: false, loading: Loading })
+const ComparePage = dynamic(loadComparePage, { ssr: false, loading: Loading })
+
+const COMPARE_OPTIONS: CompareOptions = {
+  view: "table",
+  perMatch: false,
+  best: true,
+  ranks: false,
+}
 
 const getPlayerRowId = (row: PlayerRow) => row.epicId
 
@@ -42,7 +50,7 @@ interface Props {
 }
 
 // The players tab: the filters, and under them the table of everyone's stats,
-// or a graph made from it. Whatever has to survive a change of screen is held
+// or a graph or comparison made from it. Whatever has to survive a change of screen is held
 // here, above what draws it: the filters and rows, the table's sort, search and
 // columns, and the picks.
 export default function PlayersClient({ title, matches, ...view }: Props) {
@@ -51,23 +59,30 @@ export default function PlayersClient({ title, matches, ...view }: Props) {
   const { initialData, region, day } = view
 
   const picks = usePicks()
-  const [options, setOptions] = useState(DEFAULT_OPTIONS)
+  const [graphOptions, setGraphOptions] = useState(DEFAULT_OPTIONS)
+  const [compareOptions, setCompareOptions] = useState(COMPARE_OPTIONS)
   const { clear } = picks
   const forgetPicks = useCallback(() => {
     clear()
-    setOptions(DEFAULT_OPTIONS)
+    setGraphOptions(DEFAULT_OPTIONS)
+    setCompareOptions(COMPARE_OPTIONS)
   }, [clear])
-  const { screen, startPicking, openGraph, back, cancel } = useScreen({
-    canOpenGraph: picks.stats.length > 0,
+  const canCompare = picks.players.length >= MIN_COMPARED
+  const { screen, startPicking, open, back, cancel } = useScreen({
+    canOpen: { graph: picks.stats.length > 0, compare: canCompare },
     onCancel: forgetPicks,
   })
 
   const picking = useMemo<TablePicking | undefined>(() => {
-    if (screen === "table") return undefined
-    return {
+    if (screen.step === "table") return undefined
+    const rows = {
       rows: new Map(picks.players.map((player) => [player.id, colorOf(player)])),
-      maxRows: MAX_PLAYERS,
       toggleRow: picks.togglePlayer,
+    }
+    if (screen.purpose === "compare") return { ...rows, maxRows: MAX_COMPARED }
+    return {
+      ...rows,
+      maxRows: MAX_PLAYERS,
       columns: { picked: picks.stats, max: MAX_STATS, toggle: picks.toggleStat },
     }
   }, [screen, picks])
@@ -98,6 +113,18 @@ export default function PlayersClient({ title, matches, ...view }: Props) {
     [title, region, day, matches],
   )
 
+  // What a graph and a comparison both need.
+  const page = {
+    scope,
+    rows,
+    shownFilters,
+    isStale: staleColumns !== undefined,
+    picks,
+    allPlayers,
+    names,
+    onBack: back,
+  }
+
   return (
     <>
       <FilterBar matches={matches} filters={filters} onChange={changeFilters} failed={failed} />
@@ -105,19 +132,12 @@ export default function PlayersClient({ title, matches, ...view }: Props) {
         className="overflow-hidden rounded-panel bg-panel"
         data-heatmap={heatmap ? "" : undefined} // tints the cells (globals.css)
       >
-        {screen === "graph" ? (
-          <GraphPage
-            scope={scope}
-            rows={rows}
-            shownFilters={shownFilters}
-            isStale={staleColumns !== undefined}
-            picks={picks}
-            options={options}
-            onOptionsChange={setOptions}
-            allPlayers={allPlayers}
-            names={names}
-            onBack={back}
-          />
+        {screen.step === "open" ? (
+          screen.purpose === "graph" ? (
+            <GraphPage {...page} options={graphOptions} onOptionsChange={setGraphOptions} />
+          ) : (
+            <ComparePage {...page} options={compareOptions} onOptionsChange={setCompareOptions} />
+          )
         ) : (
           <>
             <TableToolbar
@@ -137,34 +157,63 @@ export default function PlayersClient({ title, matches, ...view }: Props) {
               }
             >
               <TableSearch table={table} columnId="player" placeholder="Search players" />
-              {screen === "picking" ? (
+              {screen.step === "picking" ? (
                 <Button onClick={cancel}>Cancel</Button>
               ) : (
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    void loadGraphPage()
-                    startPicking()
-                  }}
-                >
-                  <ChartLine />
-                  Graph
-                </Button>
+                <div className="flex gap-2">
+                  {/* Just their icons on a phone, so the toolbar takes two rows. */}
+                  <Button
+                    title="Compare players"
+                    className="max-[520px]:w-10 max-[520px]:px-0"
+                    onClick={() => {
+                      void loadComparePage()
+                      startPicking("compare")
+                    }}
+                  >
+                    <Users />
+                    <span className="max-[520px]:sr-only">Compare</span>
+                  </Button>
+                  <Button
+                    variant="primary"
+                    title="Make a graph"
+                    className="max-[520px]:w-10 max-[520px]:px-0"
+                    onClick={() => {
+                      void loadGraphPage()
+                      startPicking("graph")
+                    }}
+                  >
+                    <ChartLine />
+                    <span className="max-[520px]:sr-only">Graph</span>
+                  </Button>
+                </div>
               )}
             </TableToolbar>
-            {screen === "picking" && (
+            {screen.step === "picking" && (
               <PickingTray
-                count={`${picks.stats.length} of ${MAX_STATS} stats, ${picks.players.length} of ${MAX_PLAYERS} players`}
-                hint={graphHint(picks.stats.length, picks.players.length)}
+                {...(screen.purpose === "graph"
+                  ? {
+                      count: `${picks.stats.length} of ${MAX_STATS} stats, ${picks.players.length} of ${MAX_PLAYERS} players`,
+                      hint: graphHint(picks.stats.length, picks.players.length),
+                    }
+                  : {
+                      count: `${picks.players.length} of ${MAX_COMPARED} players`,
+                      hint: compareHint(picks.players.length),
+                    })}
                 players={picks.players}
                 names={names}
                 onRemove={picks.togglePlayer}
               >
-                <GraphButtons
-                  picks={picks}
-                  data={{ rows, matches: shownFilters.matches.length }}
-                  onOpen={openGraph}
-                />
+                {screen.purpose === "graph" ? (
+                  <GraphButtons
+                    picks={picks}
+                    data={{ rows, matches: shownFilters.matches.length }}
+                    onOpen={() => open("graph")}
+                  />
+                ) : (
+                  <Button variant="primary" disabled={!canCompare} onClick={() => open("compare")}>
+                    {canCompare ? `Compare ${picks.players.length} players` : "Compare"}
+                  </Button>
+                )}
               </PickingTray>
             )}
             <DataTable table={table} staleColumns={staleColumns} flash={flash} />
@@ -190,4 +239,11 @@ function graphHint(stats: number, players: number): string {
   if (players === 0) return "Click rows to highlight players."
   if (players === MAX_PLAYERS) return "That’s the most you can pick."
   return "The graph shows everyone and names your players."
+}
+
+function compareHint(players: number): string {
+  if (players === 0) return "Click two to five players."
+  if (players < MIN_COMPARED) return "Pick at least one more."
+  if (players === MAX_COMPARED) return "That’s the most you can compare."
+  return "Add more, or compare these."
 }

@@ -49,9 +49,9 @@ export function ColumnManager<TData>({ table }: { table: Table<TData> }) {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button>
+        <Button title="Columns" className="max-[520px]:w-10 max-[520px]:px-0">
           <SlidersHorizontal />
-          Columns
+          <span className="max-[520px]:sr-only">Columns</span>
         </Button>
       </SheetTrigger>
 
