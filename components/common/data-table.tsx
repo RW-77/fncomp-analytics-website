@@ -136,6 +136,38 @@ function DataTableRowImpl<TData>({
   )
 }
 
+// A header with a card about its column over it while it's pointed at. Clicking
+// the header closes the card, which would otherwise stay in the way of the
+// toolbar, until the pointer comes back to it. Not until it leaves: Radix can
+// still open the card just after that (it runs one timer from the pointer and
+// one from the focus a click gives, and leaving stops only the last).
+function HeaderCard({ header, children }: { header: React.ReactNode; children: React.ReactNode }) {
+  const [open, setOpen] = React.useState(false)
+  const clicked = React.useRef(false)
+  return (
+    <HoverCard open={open} onOpenChange={(open) => setOpen(open && !clicked.current)}>
+      <HoverCardTrigger asChild>
+        <span
+          className="flex w-full"
+          onClick={() => {
+            clicked.current = true
+            setOpen(false)
+          }}
+          onPointerEnter={() => (clicked.current = false)}
+        >
+          {header}
+        </span>
+      </HoverCardTrigger>
+      <HoverCardContent
+        side="top"
+        className="max-w-xs rounded-ctl border border-edge bg-raised p-0 text-left text-ink-2 shadow-none"
+      >
+        {children}
+      </HoverCardContent>
+    </HoverCard>
+  )
+}
+
 // Whether a row looks the same before and after a pick.
 function samePicking(id: string, a: TablePicking | undefined, b: TablePicking | undefined) {
   if (a === b) return true
@@ -250,33 +282,25 @@ export function DataTable<TData>({
                   className="sticky top-0 z-10 h-auto border-y border-line bg-raised px-0 first:pl-3.5"
                 >
                   {description ? (
-                    <HoverCard>
-                      <HoverCardTrigger asChild>
-                        <span className="flex w-full">{headerEl}</span>
-                      </HoverCardTrigger>
-                      <HoverCardContent
-                        side="top"
-                        className="max-w-xs rounded-ctl border border-edge bg-raised p-0 text-left text-ink-2 shadow-none"
-                      >
-                        {meta?.docHref ? (
-                          <Link
-                            href={meta.docHref}
-                            className="group/doc block p-3.5 transition-colors hover:bg-white/3 focus-visible:outline-2 focus-visible:outline-white"
-                          >
-                            {cardBody}
-                            <p className="mt-2 flex items-center gap-1 text-caption font-medium group-hover/doc:text-ink">
-                              View documentation
-                              <ArrowUpRight className="size-3.5" />
-                            </p>
-                          </Link>
-                        ) : (
-                          <div className="p-3.5">
-                            {cardBody}
-                            <p className="mt-2 text-caption">Click to sort</p>
-                          </div>
-                        )}
-                      </HoverCardContent>
-                    </HoverCard>
+                    <HeaderCard header={headerEl}>
+                      {meta?.docHref ? (
+                        <Link
+                          href={meta.docHref}
+                          className="group/doc block p-3.5 transition-colors hover:bg-white/3 focus-visible:outline-2 focus-visible:outline-white"
+                        >
+                          {cardBody}
+                          <p className="mt-2 flex items-center gap-1 text-caption font-medium group-hover/doc:text-ink">
+                            View documentation
+                            <ArrowUpRight className="size-3.5" />
+                          </p>
+                        </Link>
+                      ) : (
+                        <div className="p-3.5">
+                          {cardBody}
+                          <p className="mt-2 text-caption">Click to sort</p>
+                        </div>
+                      )}
+                    </HeaderCard>
                   ) : (
                     headerEl
                   )}
