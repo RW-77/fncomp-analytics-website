@@ -27,7 +27,10 @@ interface Props {
 // The filters, the rows and the table's sort, search and columns are all held
 // here, above what draws them.
 export default function PlayersClient({ matches, ...view }: Props) {
-  const { filters, changeFilters, rows, staleColumns, flash } = usePlayerStats({ matches, ...view })
+  const { filters, changeFilters, rows, staleColumns, flash, failed } = usePlayerStats({
+    matches,
+    ...view,
+  })
   const table = useDataTable({
     data: rows,
     columns,
@@ -41,7 +44,7 @@ export default function PlayersClient({ matches, ...view }: Props) {
 
   return (
     <>
-      <FilterBar matches={matches} filters={filters} onChange={changeFilters} />
+      <FilterBar matches={matches} filters={filters} onChange={changeFilters} failed={failed} />
       <section
         className="overflow-hidden rounded-panel bg-panel"
         data-heatmap={heatmap ? "" : undefined} // tints the cells (globals.css)

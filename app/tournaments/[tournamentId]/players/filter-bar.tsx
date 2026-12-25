@@ -13,10 +13,12 @@ export function FilterBar({
   matches,
   filters,
   onChange,
+  failed,
 }: {
   matches: { id: string; label: string }[]
   filters: Filters
   onChange: (change: Partial<Filters>) => void
+  failed: boolean // the last change's numbers didn't load
 }) {
   return (
     <div className="flex flex-wrap items-end gap-x-3 gap-y-2 py-2">
@@ -51,6 +53,12 @@ export function FilterBar({
           unit="min"
         />
       </div>
+
+      {failed && (
+        <p role="alert" className="text-control text-[#ff9d8f] sm:self-center">
+          Couldn’t load these filters. The numbers are from before the change.
+        </p>
+      )}
     </div>
   )
 }

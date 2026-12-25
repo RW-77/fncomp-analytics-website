@@ -4,6 +4,7 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { Hash, User } from "lucide-react"
 
 import { Flag } from "@/components/common/flag"
+import { foldName } from "@/lib/fold-name"
 import type { PlayerRow } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -34,6 +35,7 @@ export const columns: ColumnDef<PlayerRow>[] = [
     enableHiding: false,
     size: 186,
     meta: { label: "Player", description: "Player name.", icon: User },
+    filterFn: (row, _, typed: string) => foldName(row.original.player).includes(foldName(typed)),
     header: ({ column }) => (
       <SortableHeader
         label="Player"
