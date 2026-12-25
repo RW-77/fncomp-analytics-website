@@ -50,6 +50,7 @@ async function Players({ params, searchParams }: PageProps) {
     <PlayersClient
       key={`${view.region ?? "all"}-${view.day ?? "none"}`}
       tournamentId={tournamentId}
+      title={view.shell.title}
       region={view.region}
       day={view.day}
       matches={matches}
