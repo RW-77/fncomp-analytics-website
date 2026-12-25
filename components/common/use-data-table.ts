@@ -46,6 +46,21 @@ declare module "@tanstack/react-table" {
     // Each row's place under the current sort, by row id, counting the rows a
     // search has hidden.
     ranks?: ReadonlyMap<string, number>
+    picking?: TablePicking
+  }
+}
+
+// Set while the user is choosing rows, and maybe columns, for something: a
+// click on one then picks it.
+export type TablePicking = {
+  rows: ReadonlyMap<string, string> // the picked rows' ids, each with its color
+  maxRows: number
+  toggleRow: (id: string) => void
+  // Left out when only rows can be picked. The headers then sort as usual.
+  columns?: {
+    picked: string[]
+    max: number
+    toggle: (id: string) => void
   }
 }
 
@@ -57,11 +72,13 @@ export function useDataTable<TData>({
   columns,
   getRowId,
   initialSorting = [],
+  picking,
 }: {
   data: TData[]
   columns: ColumnDef<TData>[]
   getRowId?: (row: TData) => string
   initialSorting?: SortingState
+  picking?: TablePicking
 }) {
   const [sorting, setSorting] = useState<SortingState>(initialSorting)
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
@@ -85,7 +102,7 @@ export function useDataTable<TData>({
     data,
     columns,
     getRowId,
-    meta: { ranks },
+    meta: { ranks, picking },
     defaultColumn: { size: 76 },
     getCoreRowModel: getCoreRowModel(),
     onSortingChange: setSorting,

@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils"
 
 import {
   nameType,
+  PickCell,
   RankCell,
   RankHeader,
   SortableHeader,
@@ -28,7 +29,11 @@ export const columns: ColumnDef<PlayerRow>[] = [
     size: 44,
     meta: { label: "Rank", icon: Hash },
     header: RankHeader,
-    cell: ({ row, table }) => <RankCell>{table.options.meta?.ranks?.get(row.id) ?? 0}</RankCell>,
+    cell: ({ row, table }) => {
+      const { ranks, picking } = table.options.meta ?? {}
+      if (picking) return <PickCell id={row.id} name={row.original.player} picking={picking} />
+      return <RankCell>{ranks?.get(row.id) ?? 0}</RankCell>
+    },
   },
   {
     accessorKey: "player",
@@ -36,9 +41,10 @@ export const columns: ColumnDef<PlayerRow>[] = [
     size: 186,
     meta: { label: "Player", description: "Player name.", icon: User },
     filterFn: (row, _, typed: string) => foldName(row.original.player).includes(foldName(typed)),
-    header: ({ column }) => (
+    header: ({ column, table }) => (
       <SortableHeader
         label="Player"
+        disabled={table.options.meta?.picking?.columns !== undefined}
         onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         sorted={column.getIsSorted()}
       />
