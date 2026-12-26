@@ -2,35 +2,63 @@
 
 import type { ReactNode } from "react"
 
+import { lineGraph, valueAt } from "./graph/lines"
 import { axisRange, histogramBars, scatterPoints, statValue, type Dataset } from "./graph/math"
+import { applicableOptions, MAX_LINES, type LineOptions } from "./graph/options"
 import { COLORS } from "./graph/theme"
 import { getStat, type PlayerStat } from "./stats"
 import { colorOf, type PickedPlayer, type Picks } from "./use-picks"
+import type { ShownSeries } from "./use-stat-series"
 
 // The graphs the picks can make, each a button with a small live preview.
 export function GraphButtons({
   picks: { stats, players },
   data,
+  line,
   onOpen,
 }: {
   picks: Picks
   data: Dataset
-  onOpen: () => void
+  line: { series: ShownSeries; options: LineOptions; noData: ReadonlySet<string> }
+  onOpen: (graph: "line" | "lobby") => void
 }) {
   const [first, second] = stats.map(getStat)
   const everyone = players.length > 0 ? `Everyone, ${players.length} highlighted` : "Everyone"
   if (!first) return <GraphButton title="Pick a stat first" note="Graphs appear here" />
-  if (!second) {
+  const openLobby = () => onOpen("lobby")
+  if (second) {
     return (
-      <GraphButton title="Histogram" note={everyone} onClick={onOpen}>
-        <HistogramPreview data={data} stat={first} players={players} />
+      <GraphButton title="Scatterplot" note={everyone} onClick={openLobby}>
+        <ScatterPreview data={data} x={first} y={second} players={players} />
       </GraphButton>
     )
   }
-  return (
-    <GraphButton title="Scatterplot" note={everyone} onClick={onOpen}>
-      <ScatterPreview data={data} x={first} y={second} players={players} />
+  const histogram = (
+    <GraphButton title="Histogram" note={everyone} onClick={openLobby}>
+      <HistogramPreview data={data} stat={first} players={players} />
     </GraphButton>
+  )
+  if (players.length === 0) return histogram
+  const noLine = line.noData.has(first.key)
+    ? `No data for ${first.label} here`
+    : players.length > MAX_LINES
+      ? `Up to ${MAX_LINES} players`
+      : null
+  return (
+    <div className="flex flex-wrap gap-2 max-sm:w-full">
+      {noLine ? (
+        <GraphButton title="Line graph" note={noLine} />
+      ) : (
+        <GraphButton
+          title="Line graph"
+          note={players.length === 1 ? "Only this player" : `Only these ${players.length} players`}
+          onClick={() => onOpen("line")}
+        >
+          <LinePreview {...line} players={players} />
+        </GraphButton>
+      )}
+      {histogram}
+    </div>
   )
 }
 
@@ -63,6 +91,63 @@ function GraphButton({
 
 const W = 112
 const H = 44
+
+// The line graph as it would open. Its frame is there while the events load.
+function LinePreview({
+  series: { shown },
+  options,
+  players,
+}: {
+  series: ShownSeries
+  options: LineOptions
+  players: PickedPlayer[]
+}) {
+  let paths: { player: PickedPlayer; path: string }[] = []
+  if (shown) {
+    const stat = getStat(shown.stat)
+    const graph = lineGraph({
+      stat,
+      series: shown.series,
+      options: applicableOptions(options, stat, players.length),
+      ...shown.filters,
+      lobbySize: shown.rows.length,
+    })
+    // Every couple of pixels is plenty at this size.
+    const xs =
+      graph.shape === "bins"
+        ? graph.average.map((point) => point.x)
+        : Array.from({ length: 57 }, (_, i) => graph.range[0] + (i / 56) * spanOf(graph.range))
+    const drawn = players.flatMap((player) => {
+      const line = graph.lines.get(player.id)
+      return line ? [{ player, values: xs.map((x) => valueAt(line.points, graph.shape, x)) }] : []
+    })
+    const most = Math.max(...drawn.flatMap(({ values }) => values.map((y) => y ?? 0))) || 1
+    paths = drawn.map(({ player, values }) => ({
+      player,
+      path: values
+        .flatMap((y, i) => (y === null ? [] : [[(i / (xs.length - 1 || 1)) * W, y]]))
+        .map(([x, y]) => `${x.toFixed(1)} ${(H - 2 - (y / most) * (H - 5)).toFixed(1)}`)
+        .join("L"),
+    }))
+  }
+  return (
+    <Preview>
+      {paths.map(({ player, path }) => (
+        <path
+          key={player.id}
+          d={path && `M${path}`}
+          fill="none"
+          stroke={colorOf(player)}
+          strokeWidth={1.75}
+          strokeLinejoin="round"
+        />
+      ))}
+      <path d={`M0 ${H - 0.5}H${W}`} stroke={COLORS.axis} />
+    </Preview>
+  )
+}
+
+const spanOf = ([from, to]: [number, number]) => to - from
 
 type PreviewProps = { data: Dataset; players: PickedPlayer[] }
 

@@ -55,7 +55,7 @@ export function FilterBar({
       </div>
 
       {failed && (
-        <p role="alert" className="text-control text-[#ff9d8f] sm:self-center">
+        <p role="alert" className="text-control text-danger sm:self-center">
           Couldn’t load these filters. The numbers are from before the change.
         </p>
       )}

@@ -17,12 +17,13 @@ import type { PlayerRow } from "@/lib/types"
 import { columns } from "./columns"
 import type { CompareOptions } from "./compare/compare-layout"
 import { FilterBar } from "./filter-bar"
-import { DEFAULT_OPTIONS } from "./graph/options"
+import { DEFAULT_OPTIONS, MAX_LINES } from "./graph/options"
 import { GraphButtons } from "./graph-buttons"
 import { PickingTray } from "./picking-tray"
 import { colorOf, MAX_COMPARED, MAX_PLAYERS, MAX_STATS, MIN_COMPARED, usePicks } from "./use-picks"
 import { usePlayerStats } from "./use-player-stats"
 import { useScreen } from "./use-screen"
+import { useStatSeries } from "./use-stat-series"
 
 // Each loaded when someone starts picking for it, so the table doesn't wait.
 const loadGraphPage = () => import("./graph/graph-page")
@@ -68,8 +69,22 @@ export default function PlayersClient({ title, matches, ...view }: Props) {
     setCompareOptions(COMPARE_OPTIONS)
   }, [clear])
   const canCompare = picks.players.length >= MIN_COMPARED
+
+  // Which graph the graph page shows: a line graph of the picked players, or
+  // one of everyone.
+  const [graphKind, setGraphKind] = useState<"line" | "lobby">("lobby")
+  const noData = useMemo(() => statsWithNoData(initialData), [initialData])
+  const canDrawLine =
+    picks.stats.length === 1 &&
+    picks.players.length > 0 &&
+    picks.players.length <= MAX_LINES &&
+    !noData.has(picks.stats[0])
+
   const { screen, startPicking, open, back, cancel } = useScreen({
-    canOpen: { graph: picks.stats.length > 0, compare: canCompare },
+    canOpen: {
+      graph: graphKind === "line" ? canDrawLine : picks.stats.length > 0,
+      compare: canCompare,
+    },
     onCancel: forgetPicks,
   })
 
@@ -113,6 +128,21 @@ export default function PlayersClient({ title, matches, ...view }: Props) {
     [title, region, day, matches],
   )
 
+  // Loaded while picking too, for the button's preview.
+  const needsSeries =
+    canDrawLine &&
+    screen.step !== "table" &&
+    screen.purpose === "graph" &&
+    (screen.step === "picking" || graphKind === "line")
+  const series = useStatSeries({
+    tournamentId: view.tournamentId,
+    scope,
+    stat: needsSeries ? picks.stats[0] : null,
+    players: picks.players.map((player) => player.id),
+    filters: shownFilters,
+    rows,
+  })
+
   // What a graph and a comparison both need.
   const page = {
     scope,
@@ -134,7 +164,12 @@ export default function PlayersClient({ title, matches, ...view }: Props) {
       >
         {screen.step === "open" ? (
           screen.purpose === "graph" ? (
-            <GraphPage {...page} options={graphOptions} onOptionsChange={setGraphOptions} />
+            <GraphPage
+              {...page}
+              options={graphOptions}
+              onOptionsChange={setGraphOptions}
+              line={graphKind === "line" ? { series, noData } : undefined}
+            />
           ) : (
             <ComparePage {...page} options={compareOptions} onOptionsChange={setCompareOptions} />
           )
@@ -207,7 +242,11 @@ export default function PlayersClient({ title, matches, ...view }: Props) {
                   <GraphButtons
                     picks={picks}
                     data={{ rows, matches: shownFilters.matches.length }}
-                    onOpen={() => open("graph")}
+                    line={{ series, noData, options: graphOptions.line }}
+                    onOpen={(kind) => {
+                      setGraphKind(kind)
+                      open("graph")
+                    }}
                   />
                 ) : (
                   <Button variant="primary" disabled={!canCompare} onClick={() => open("compare")}>
@@ -222,6 +261,12 @@ export default function PlayersClient({ title, matches, ...view }: Props) {
       </section>
     </>
   )
+}
+
+// Some tournaments' replays have no builds in them, which isn't the same as
+// nobody building. A line at 0 would say they didn't.
+function statsWithNoData(rows: PlayerRow[]): ReadonlySet<string> {
+  return new Set(rows.some((row) => row.buildsPlaced) ? [] : ["buildsPlaced"])
 }
 
 // What can be picked next, and what it leads to.

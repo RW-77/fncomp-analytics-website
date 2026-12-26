@@ -9,7 +9,7 @@ import { histogramBars, median, statValue, type Dataset } from "./math"
 import { textWidth } from "./measure"
 import type { HistogramOptions } from "./options"
 import { AxisName, axisTicks, EmptyGraph, HoverCard, XAxis, YGrid, type PlotProps } from "./svg"
-import { formatBar, formatValue, valueName } from "./text"
+import { formatBar, formatTick, formatValue, valueName } from "./text"
 import { COLORS, LABEL_SIZE } from "./theme"
 
 // How many players fall in each range of a stat, with the picked players and
@@ -123,12 +123,12 @@ export function Histogram({
       ))}
       <XAxis
         plot={plot}
-        stat={stat}
         name={valueName(stat, perMatch)}
         ticks={axisTicks(stat, [low, high], plot.w > 700 ? 9 : 5).filter(
           (value) => !whole || Number.isInteger(value),
         )}
         at={atX}
+        format={(value) => formatTick(stat, value)}
         fonts={fonts}
       />
       {markers.map((marker, i) => {
