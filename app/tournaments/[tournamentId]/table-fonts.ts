@@ -1,8 +1,8 @@
 import { IBM_Plex_Mono, Lato } from "next/font/google"
 
-// The players table's faces: Lato for column headers, IBM Plex Mono for the
-// numbers (see the .players-table tokens in globals.css). Their variables are
-// set on the tournament layout's root, so only tournament pages load them.
+// The tables' faces: Lato for column headers (font-head) and IBM Plex Mono for
+// numbers (font-num). Their variables are set on the tournament layout's root,
+// so only tournament pages load them.
 export const lato = Lato({
   subsets: ["latin"],
   variable: "--font-lato",

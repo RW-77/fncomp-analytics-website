@@ -4,8 +4,9 @@ import { useCallback, useMemo, useState, useTransition } from "react"
 
 import { Button } from "@/components/ui/button"
 import { DataTable } from "@/components/common/data-table"
+import { TableSearch, TableToolbar } from "@/components/common/table-toolbar"
+import { useDataTable } from "@/components/common/use-data-table"
 import type { LeaderboardData } from "@/lib/types"
-import { cn } from "@/lib/utils"
 
 import { leaderboardColumns, type LeaderboardRow } from "./columns"
 import { TeamDetailPanel, type TeamDetail } from "./team-detail-panel"
@@ -13,6 +14,8 @@ import type { StandingGame } from "./standings-chart"
 
 // "cumulative" = all matches; a number = standings after that match (1-based).
 type Selection = "cumulative" | number
+
+const getRowId = (row: LeaderboardRow) => row.teamId
 
 function snapshot(data: LeaderboardData, upTo: number): LeaderboardRow[] {
   const totals = data.teams
@@ -65,6 +68,12 @@ export function LeaderboardClient({ data }: { data: LeaderboardData }) {
 
   const upTo = selected === "cumulative" ? data.matchCount : selected
   const rows = useMemo(() => snapshot(data, upTo), [data, upTo])
+  const table = useDataTable({
+    data: rows,
+    columns: leaderboardColumns,
+    getRowId,
+    initialSorting: [{ id: "points", desc: true }],
+  })
 
   // Default to the current rank-1 team until the user clicks a row.
   const activeTeamId = selectedTeamId ?? rows[0]?.teamId ?? null
@@ -127,10 +136,9 @@ export function LeaderboardClient({ data }: { data: LeaderboardData }) {
     }
   }, [data, activeTeamId, rows, upTo])
 
-  // Stable identities so the memoized DataTable rows aren't invalidated on every
-  // render (setState functions are already stable).
+  // A stable identity, so the memoized DataTable rows aren't invalidated on
+  // every render (setState functions are already stable).
   const handleRowClick = useCallback((row: LeaderboardRow) => setSelectedTeamId(row.teamId), [])
-  const getRowId = useCallback((row: LeaderboardRow) => row.teamId, [])
 
   // Switching matches recomputes the whole table; run it as a non-urgent
   // transition so the click stays responsive.
@@ -143,9 +151,9 @@ export function LeaderboardClient({ data }: { data: LeaderboardData }) {
     // bounded height and each scrolls internally instead of the taller one
     // forcing dead space into the other. Tune the shared height by editing that
     // 68vh value below (it's the only height knob for both panes).
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,68vh)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-2 py-2 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,68vh)]">
       {data.matchCount > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 lg:col-span-2">
+        <div className="flex flex-wrap items-center gap-[5px] lg:col-span-2">
           <MatchButton active={selected === "cumulative"} onClick={() => selectMatch("cumulative")}>
             Cumulative
           </MatchButton>
@@ -157,23 +165,16 @@ export function LeaderboardClient({ data }: { data: LeaderboardData }) {
         </div>
       )}
 
-      {/* .leaderboard-table carries the shared table type and row-height
-          tokens (globals.css). */}
-      <div className="leaderboard-table lg:h-full lg:min-h-0">
+      <div className="overflow-hidden rounded-panel bg-panel lg:flex lg:h-full lg:min-h-0 lg:flex-col">
+        <TableToolbar>
+          <TableSearch table={table} columnId="team" placeholder="Search for a team" />
+        </TableToolbar>
         <DataTable
-          columns={leaderboardColumns}
-          data={rows}
-          fullWidth
+          table={table}
+          fitsFromLg
           fillHeight
-          brand
-          getRowId={getRowId}
           selectedRowId={activeTeamId ?? undefined}
           onRowClick={handleRowClick}
-          showResultsCount={false}
-          searchColumnId="team"
-          searchPlaceholder="Search for a team"
-          showColumnManager={false}
-          initialSorting={[{ id: "points", desc: true }]}
         />
       </div>
 
@@ -192,17 +193,7 @@ function MatchButton({
   children: React.ReactNode
 }) {
   return (
-    <Button
-      asChild={false}
-      variant={active ? "default" : "outline"}
-      onClick={onClick}
-      className={cn(
-        "h-9 rounded-md px-4 text-xs shadow-none",
-        active
-          ? "border-0 bg-[var(--accent-gold)] font-semibold text-[var(--accent-gold-fg)] hover:bg-[var(--accent-gold-strong)] dark:bg-[var(--accent-gold)] dark:hover:bg-[var(--accent-gold-strong)]"
-          : "border-white/[0.08] bg-transparent font-medium text-slate-400 hover:bg-white/[0.06] hover:text-slate-200",
-      )}
-    >
+    <Button variant={active ? "primary" : "quiet"} aria-pressed={active} onClick={onClick}>
       {children}
     </Button>
   )

@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react"
 
+import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 
@@ -42,25 +43,24 @@ export function MatchSelect({ items, selectedIds, onSelectionChange }: MatchSele
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
-          type="button"
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-[var(--ac-ctl-bg)] px-4 text-[var(--ac-ctl-fg)] outline-none transition-colors hover:bg-[var(--ac-ctl-hover)] focus-visible:ring-2 focus-visible:ring-white/20 data-[state=open]:bg-[var(--ac-ctl-hover)]"
-        >
-          <span className="text-sm font-semibold">Matches</span>
-          {!allSelected && (
-            <span className="rounded-[4px] bg-white/[0.08] px-1.5 py-px text-xs font-semibold tabular-nums text-slate-200">
-              {selectedIds.length}
-            </span>
-          )}
-          <ChevronDown className="size-4 shrink-0 opacity-70" />
-        </button>
+        <Button className="border-transparent bg-lifted aria-expanded:bg-raised">
+          Matches
+          <span className="font-num text-[12.5px] font-medium text-ink-2 tabular-nums">
+            {allSelected
+              ? "All"
+              : selectedIds.length === 1
+                ? shortLabel(items.find((item) => item.id === selectedIds[0])?.label ?? "1")
+                : `${selectedIds.length} of ${items.length}`}
+          </span>
+          <ChevronDown className="size-3.5 text-ink-2" />
+        </Button>
       </PopoverTrigger>
       {/* A popover, not a menu, so it stays open while matches are picked:
           a full-width "All matches" over a grid of match numbers. */}
       <PopoverContent
         align="start"
-        sideOffset={6}
-        className="w-[212px] border-white/[0.08] bg-[var(--panel-raised)] p-2 text-slate-100 shadow-lg shadow-black/40"
+        sideOffset={4}
+        className="w-[212px] rounded-ctl border-edge bg-raised p-1.5 text-ink shadow-none"
       >
         <button
           type="button"
@@ -71,7 +71,7 @@ export function MatchSelect({ items, selectedIds, onSelectionChange }: MatchSele
         >
           All matches
         </button>
-        <div className="mt-1.5 grid max-h-72 grid-cols-4 gap-1.5 overflow-y-auto">
+        <div className="mt-1 grid max-h-72 grid-cols-4 gap-1 overflow-y-auto">
           {items.map((item) => (
             <button
               key={item.id}
@@ -95,9 +95,7 @@ export function MatchSelect({ items, selectedIds, onSelectionChange }: MatchSele
 // A match number or "All matches"; on takes the gold tint of the active tab.
 function cell(on: boolean) {
   return cn(
-    "h-9 rounded-[4px] text-sm font-medium tabular-nums outline-none transition-colors focus-visible:ring-1 focus-visible:ring-white/30",
-    on
-      ? "bg-[var(--ac-tab-bg)] text-[var(--ac-tab-fg)] hover:bg-[var(--accent-gold)]/[0.14]"
-      : "bg-white/[0.03] text-slate-300 hover:bg-white/[0.07] hover:text-white",
+    "h-8 cursor-pointer rounded-[3px] text-control font-medium tabular-nums outline-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white",
+    on ? "bg-gold/20 text-gold hover:bg-gold/25" : "bg-white/5 text-ink hover:bg-white/10",
   )
 }

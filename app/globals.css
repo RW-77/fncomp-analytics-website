@@ -40,6 +40,40 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+
+  /* The tournament pages' design tokens as Tailwind classes: bg-panel,
+     text-ink-2, border-edge, font-num, h-ctl, rounded-ctl and so on. Their
+     values are in :root below. */
+  --color-panel: var(--panel);
+  --color-raised: var(--panel-raised);
+  --color-lifted: var(--panel-selected);
+  --color-inset: var(--panel-inset);
+  --color-line: var(--panel-line);
+  --color-rule: var(--panel-rule);
+  --color-edge: var(--panel-control);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-gold: var(--accent-gold);
+  --color-gold-strong: var(--accent-gold-strong);
+  --color-gold-ink: var(--accent-gold-fg);
+  --color-gold-tint: var(--gold-tint);
+  --color-gold-text: var(--gold-text);
+  /* Titles and player names; column headers; numbers. The last two load on
+     tournament pages only (table-fonts.ts) and are the page's font elsewhere. */
+  --font-title: var(--font-onest);
+  --font-head: var(--font-lato);
+  --font-num: var(--font-plex-mono);
+  --text-table: 13.5px;
+  --text-control: 13px;
+  --text-caption: 12px;
+  /* Heights: buttons, fields and filters; their small size; a table row. */
+  --spacing-ctl: 34px;
+  --spacing-ctl-sm: 30px;
+  --spacing-row: 46px;
+  --radius-ctl: 5px;
+  --radius-panel: 6px;
+
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -66,7 +100,19 @@
   --panel-selected: #29292c; /* hovered and selected rows */
   --panel-inset: #0f0f10; /* fields sunk into a panel */
   --panel-line: #2e2e32; /* rules and the timeline rail */
+  --panel-rule: #232326; /* the quieter rule between table rows */
   --panel-control: #44444a; /* outlined button borders */
+
+  /* Text on them: main, secondary (captions, column headers), and the
+     faintest that's still readable on --panel (disabled choices). */
+  --ink: #f0f0f1;
+  --ink-2: #a8a8ad;
+  --ink-3: #85858f;
+
+  /* What's switched on, where solid gold would be too much: a tint and the
+     text on it. */
+  --gold-tint: color-mix(in srgb, var(--accent-gold) 17%, transparent);
+  --gold-text: #f0dba0;
 
   /* Page frame: full width and left-aligned, with this margin on each side
      (16px on phones up to 40px on wide screens). See the page-x utility. */
@@ -166,7 +212,7 @@
 }
 @keyframes stat-flash {
   from {
-    color: var(--ac-live);
+    color: var(--accent-gold);
   }
 }
 .stat-flash,
@@ -242,73 +288,20 @@
   }
 }
 
-/*
- * Tournament players page accent tokens. The page's colored elements read
- * these instead of --accent-gold directly. Gold marks what's selected (view
- * tab, region/day, sort) and the slider ranges; the Matches filter and the
- * slider captions are neutral.
- */
-:root {
-  /* Selected view tab — tinted, no border */
-  --ac-tab-bg: color-mix(in srgb, var(--accent-gold) 9%, transparent);
-  --ac-tab-fg: var(--accent-gold);
-  --ac-tab-ring: transparent;
-  /* Selected region / day pill */
-  --ac-pill-bg: var(--accent-gold);
-  --ac-pill-fg: var(--accent-gold-fg);
-  --ac-pill-hover: var(--accent-gold-strong);
-  /* Filter control (the Matches dropdown) */
-  --ac-ctl-bg: var(--panel-raised);
-  --ac-ctl-fg: oklch(92.2% 0 0);
-  --ac-ctl-hover: var(--panel-selected);
-  /* Range sliders */
-  --ac-slider-caption: oklch(70.8% 0 0);
-  --ac-slider-fill: color-mix(in srgb, var(--accent-gold) 25%, transparent);
-  --ac-slider-edge: var(--accent-gold);
-  --ac-slider-thumb: var(--accent-gold);
-  --ac-slider-thumb-focus: var(--accent-gold-strong);
-  /* Sorted column header, loading sweep + changed-cell flash */
-  --ac-sort: var(--accent-gold);
-  --ac-live: var(--accent-gold);
-}
-
-/* The players and leaderboard tables' type and row height: Lato headers,
-   IBM Plex Mono numbers, Geist names, 48px rows. On these classes, inside the
-   elements where next/font defines the --font-* variables these point at
-   (body, and the tournament layout's root for Lato / Plex Mono — see
-   app/tournaments/[tournamentId]/table-fonts.ts). Elsewhere a table falls
-   back to the system font. */
-.players-table,
-.leaderboard-table {
-  --tbl-head-font: var(--font-lato);
-  --tbl-head-size: 13.5px;
-  --tbl-head-weight: 700;
-  --tbl-head-tracking: 0em;
-  --tbl-head-case: none;
-  --tbl-cell-font: var(--font-plex-mono);
-  --tbl-cell-size: 14px;
-  --tbl-num-weight: 500;
-  --tbl-name-font: var(--font-geist-sans);
-  --tbl-row-py: 13.5px; /* 48px rows */
-}
-
-/* The players table's heatmap, on while .players-table has data-heatmap
-   (the toolbar toggle). Cells of "higher is better" stats carry data-hl and
-   --pct (their percentile in the column, 0–1); the top 5% also data-top.
-   Each gets an inset gold chip that's invisible below the median and ramps
-   to a full tint at the top, so a row's gold count reads at a glance. */
-.players-table[data-heatmap] td[data-hl] > div {
+/* The players table's heatmap, on while a parent has data-heatmap (the
+   toolbar toggle). Cells of "higher is better" stats carry data-hl and --pct
+   (their percentile in the column, 0–1). Each gets a gold chip that's
+   invisible below the median and ramps to a full tint at the top, so a row's
+   gold count reads at a glance. */
+[data-heatmap] td[data-hl] > div {
   --heat: max(0, calc((var(--pct) - 0.5) * 2));
   width: fit-content;
-  margin: -3px auto;
-  padding: 3px 7px;
+  margin-inline: auto;
+  padding: 3px 6px;
   border-radius: 3px;
   background-color: color-mix(
     in srgb,
-    var(--accent-gold) calc(var(--heat) * var(--heat) * 24%),
+    var(--accent-gold) calc(var(--heat) * var(--heat) * 38%),
     transparent
   );
-}
-.players-table[data-heatmap] td[data-top] > div {
-  color: var(--accent-gold-strong);
 }

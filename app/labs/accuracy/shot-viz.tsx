@@ -958,12 +958,7 @@ export default function ShotViz({
               onValueChange={(v) => setNeighborhood(v[0])}
             />
           </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            className="mt-1"
-            onClick={() => setResetNonce((n) => n + 1)}
-          >
+          <Button size="sm" className="mt-1" onClick={() => setResetNonce((n) => n + 1)}>
             Reset view
           </Button>
         </Card>
@@ -1009,7 +1004,7 @@ export default function ShotViz({
             <Button variant="ghost" size="sm" onClick={() => gotoShot(activeIndex - 1)}>
               ‹ Prev
             </Button>
-            <Button size="sm" className="min-w-16" onClick={togglePlay}>
+            <Button variant="primary" size="sm" className="min-w-16" onClick={togglePlay}>
               {playing ? "Pause" : parked ? "Play ▶" : "Resume"}
             </Button>
             <Button variant="ghost" size="sm" onClick={() => gotoShot(activeIndex + 1)}>

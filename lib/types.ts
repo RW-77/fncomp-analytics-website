@@ -16,7 +16,7 @@ export interface FilterCapabilities {
   supportsDistanceRange: boolean
 }
 
-// One row of the players table (app/tournaments/[tournamentId]/columns.tsx),
+// One row of the players table (app/tournaments/[tournamentId]/players/columns.tsx),
 // as computeFilteredStats builds it.
 export type PlayerRow = {
   player: string

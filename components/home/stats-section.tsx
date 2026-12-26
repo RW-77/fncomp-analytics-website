@@ -260,7 +260,7 @@ export function StatsSection({ demo }: { demo: StatsDemo }) {
               unit="m"
             />
             <SliderRange
-              label="Time Window"
+              label="Time window"
               value={filter.time}
               onValueChange={(time) => {
                 stop()

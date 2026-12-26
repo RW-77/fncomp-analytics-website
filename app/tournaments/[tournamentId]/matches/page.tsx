@@ -47,14 +47,14 @@ async function Matches({ params, searchParams }: PageProps) {
 
   if (cards.length === 0) {
     return (
-      <div className="rounded-[3px] bg-[var(--panel)] px-4 py-10 text-center text-sm text-slate-500">
+      <div className="mt-3 rounded-[3px] bg-panel px-4 py-10 text-center text-sm text-ink-2">
         No matches yet.
       </div>
     )
   }
 
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-4 pt-3">
       {cards.map((card) => (
         <MatchCard key={card.matchId} card={card} map={card.mapKey ? maps[card.mapKey] : null} />
       ))}
