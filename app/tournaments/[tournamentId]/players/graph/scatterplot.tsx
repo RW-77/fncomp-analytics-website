@@ -237,10 +237,10 @@ const Drawing = memo(function Drawing(props: Props) {
       </AxisName>
       <XAxis
         plot={plot}
-        stat={xStat}
         name={valueName(xStat, options.perMatch)}
         ticks={axisTicks(xStat, xRange, plot.w > 700 ? 8 : 5)}
         at={x}
+        format={(value) => formatTick(xStat, value)}
         fonts={fonts}
       />
       {ratios.map(({ times, from, to }) => (

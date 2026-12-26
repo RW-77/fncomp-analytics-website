@@ -5,7 +5,6 @@ import type { PlayerStat } from "../stats"
 import type { Box } from "./label-placement"
 import type { Range } from "./math"
 import { textWidth } from "./measure"
-import { formatTick } from "./text"
 import { AXIS_SIZE, COLORS, LABEL_SIZE, tabular, type Fonts } from "./theme"
 
 // The pieces every graph is drawn from. All styling is in attributes, not
@@ -49,17 +48,17 @@ export function AxisName({ fonts, ...props }: { fonts: Fonts } & SVGProps<SVGTex
 // The x-axis under a plot: its line, its ticks, and what it measures.
 export function XAxis({
   plot,
-  stat,
   name,
   ticks,
   at,
+  format,
   fonts,
 }: {
   plot: Box
-  stat: PlayerStat
   name: string
   ticks: number[]
   at: (value: number) => number
+  format: (value: number) => string
   fonts: Fonts
 }) {
   const bottom = plot.y + plot.h
@@ -68,7 +67,7 @@ export function XAxis({
       <line x1={plot.x} x2={plot.x + plot.w} y1={bottom} y2={bottom} stroke={COLORS.axis} />
       {ticks.map((value) => (
         <AxisText key={value} fonts={fonts} x={at(value)} y={bottom + 17} textAnchor="middle">
-          {formatTick(stat, value)}
+          {format(value)}
         </AxisText>
       ))}
       <AxisName fonts={fonts} x={plot.x + plot.w} y={bottom + 38} textAnchor="end">
@@ -100,6 +99,37 @@ export function YGrid({
       </AxisText>
     </g>
   ))
+}
+
+// What a color stands for, where the graph can't say it beside the thing itself.
+export function LegendRow({
+  x,
+  y,
+  name,
+  color,
+  fonts,
+}: {
+  x: number
+  y: number
+  name: string
+  color: string
+  fonts: Fonts
+}) {
+  return (
+    <g>
+      <rect x={x} y={y - 10} width={11} height={11} fill={color} />
+      <text
+        x={x + 17}
+        y={y}
+        fontFamily={fonts.text}
+        fontSize={LABEL_SIZE}
+        fontWeight={600}
+        fill={COLORS.ink}
+      >
+        {name}
+      </text>
+    </g>
+  )
 }
 
 // In place of a graph with nothing to draw.
@@ -140,7 +170,7 @@ export function HoverCard({
   x: number
   y: number
   title: string
-  rows: { label: string; value: string }[]
+  rows: { label: string; value: string; color?: string }[]
   fonts: Fonts
 }) {
   const lineHeight = LABEL_SIZE + 6
@@ -169,7 +199,7 @@ export function HoverCard({
       </text>
       {rows.map((row, i) => (
         <g key={row.label} transform={`translate(0 ${top + lineHeight * (i + 2)})`}>
-          <text x={left + 10} fill={COLORS.ink2}>
+          <text x={left + 10} fill={row.color ?? COLORS.ink2}>
             {row.label}
           </text>
           <text

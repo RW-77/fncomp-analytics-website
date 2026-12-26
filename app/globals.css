@@ -54,6 +54,7 @@
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
+  --color-danger: var(--danger);
   --color-gold: var(--accent-gold);
   --color-gold-strong: var(--accent-gold-strong);
   --color-gold-ink: var(--accent-gold-fg);
@@ -108,6 +109,7 @@
   --ink: #f0f0f1;
   --ink-2: #a8a8ad;
   --ink-3: #85858f;
+  --danger: #ff9d8f; /* something that didn't load */
 
   /* What's switched on, where solid gold would be too much: a tint and the
      text on it. */

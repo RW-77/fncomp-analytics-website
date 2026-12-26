@@ -1,23 +1,18 @@
 "use client"
 
-import { useDeferredValue, useMemo, useRef, useState } from "react"
+import { useDeferredValue, useMemo, useRef } from "react"
 
-import { Flag } from "@/components/common/flag"
-import { SearchSelect } from "@/components/ui/search-select"
-import { Segmented } from "@/components/ui/segmented"
 import type { PlayerRow } from "@/lib/types"
-import { cn } from "@/lib/utils"
 
-import { PageBar, useTitle } from "../page-bar"
-import { PickedPlayers } from "../picked-players"
 import { getStat } from "../stats"
 import { MAX_PLAYERS, type Picks } from "../use-picks"
 import type { Filters } from "../use-player-stats"
+import type { ShownSeries } from "../use-stat-series"
+import { GraphLayout, type Graph } from "./graph-layout"
 import { HistogramControls, ScatterControls } from "./graph-options"
-import { GraphImage } from "./graph-image"
 import { Histogram } from "./histogram"
-import type { Box } from "./label-placement"
 import { Leaderboard } from "./leaderboard"
+import { LinePage } from "./line-page"
 import {
   axisRange,
   RATIO_LINES,
@@ -31,7 +26,6 @@ import {
   type Point,
 } from "./math"
 import type { GraphOptions, ScatterOptions } from "./options"
-import { saveImage } from "./save-image"
 import { Scatterplot } from "./scatterplot"
 import {
   formatValue,
@@ -41,10 +35,10 @@ import {
   subtitle,
   type Scope,
 } from "./text"
-import { SIZES, type Fonts, type SizeName } from "./theme"
+import type { Fonts } from "./theme"
 import { useGraphFonts } from "./use-graph-fonts"
 
-type GraphPageProps = {
+export type GraphPageProps = {
   scope: Scope
   rows: PlayerRow[]
   shownFilters: Filters // the ones `rows` were worked out for
@@ -57,9 +51,13 @@ type GraphPageProps = {
   onBack: () => void
 }
 
-// In the table's place once a graph is opened. One stat makes a histogram or a
-// leaderboard, two make a scatterplot.
-export default function GraphPage(props: GraphPageProps) {
+// In the table's place once a graph is opened. With `line`, a line graph of the
+// picked players. Otherwise one stat makes a histogram or a leaderboard, and
+// two make a scatterplot.
+export default function GraphPage({
+  line,
+  ...props
+}: GraphPageProps & { line?: { series: ShownSeries; noData: ReadonlySet<string> } }) {
   const root = useRef<HTMLDivElement>(null)
   const letters = useMemo(
     () => [...new Set([...props.names.values()].join(""))].join(""),
@@ -68,65 +66,46 @@ export default function GraphPage(props: GraphPageProps) {
   const fonts = useGraphFonts(root, letters)
   return (
     <div ref={root} className="min-h-[600px]">
-      {fonts && <LoadedGraphPage {...props} fonts={fonts} />}
+      {fonts &&
+        (line ? (
+          <LinePage {...props} {...line} fonts={fonts} />
+        ) : (
+          <LobbyGraphPage {...props} fonts={fonts} />
+        ))}
     </div>
   )
 }
 
-function LoadedGraphPage({
+// The graphs of everyone, drawn from the table's rows.
+function LobbyGraphPage({
   scope,
   rows,
   shownFilters,
-  isStale,
-  picks,
   options: currentOptions,
   onOptionsChange,
-  allPlayers,
+  picks,
   names,
-  onBack,
   fonts,
+  ...layout
 }: GraphPageProps & { fonts: Fonts }) {
-  // A wide image is unreadable at a phone's width, so phones start with tall.
-  const [size, setSize] = useState<SizeName>(() => (window.innerWidth < 700 ? "tall" : "wide"))
-  const image = useRef<SVGSVGElement>(null)
   // Placing labels takes a moment, so the controls don't wait for it.
   const options = useDeferredValue(currentOptions)
-
   const data = useMemo<Dataset>(
     () => ({ rows, matches: shownFilters.matches.length }),
     [rows, shownFilters],
   )
   const stats = picks.stats.map(getStat)
   const isScatter = stats.length === 2
-  const graph = isScatter
+  const drawn = isScatter
     ? scatterGraph({ data, stats, options: options.scatter, picks, fonts })
     : statGraph({ data, stats, options: options.histogram, picks, fonts, names })
-  const title = useTitle(graph.title)
-  const { base, filtered } = subtitle(scope, shownFilters, stats)
-
-  const save = async () => {
-    if (image.current) await saveImage(image.current, SIZES[size].scale, title.drawn)
-  }
-
-  const isFull = picks.players.length >= MAX_PLAYERS
-  const perMatch = options.histogram.perMatch
+  const { perMatch } = options.histogram
   return (
-    <>
-      <PageBar title={title} onBack={onBack} onSave={save}>
-        <Segmented
-          label="Size"
-          showLabel
-          options={(Object.keys(SIZES) as SizeName[]).map((name) => ({
-            value: name,
-            label: SIZES[name].label,
-          }))}
-          value={size}
-          onChange={setSize}
-        />
-      </PageBar>
-
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-3.5 pt-0.5 pb-2.5">
-        {isScatter ? (
+    <GraphLayout
+      {...layout}
+      graph={{ ...drawn, subtitle: subtitle(scope, shownFilters, stats) }}
+      controls={
+        isScatter ? (
           <ScatterControls
             stats={picks.stats}
             onStatsChange={picks.setStats}
@@ -141,79 +120,25 @@ function LoadedGraphPage({
             onChange={(histogram) => onOptionsChange({ ...currentOptions, histogram })}
             playerCount={rankPlayers(data, stats[0]).length}
           />
-        )}
-      </div>
-
-      <div className="flex flex-wrap border-t border-line">
-        <div
-          aria-busy={isStale}
-          className={cn(
-            "min-w-0 flex-[1_1_640px] transition-opacity duration-200",
-            isStale && "opacity-50",
-          )}
-        >
-          <GraphImage
-            ref={image}
-            size={size}
-            title={title.drawn}
-            subtitle={base}
-            filtered={filtered}
-            note={graph.note}
-            fonts={fonts}
-          >
-            {graph.draw}
-          </GraphImage>
-        </div>
-        <aside className="flex-[0_0_236px] px-4 pt-6 pb-4 max-[960px]:flex-[1_1_100%] max-[960px]:border-t max-[960px]:border-line max-[960px]:pt-4">
-          <h2 className="mb-1.5 flex justify-between text-sm font-semibold text-ink">
-            Players
-            <span className="font-normal text-ink-2 tabular-nums">
-              {picks.players.length} of {MAX_PLAYERS}
-            </span>
-          </h2>
-          <div className="mb-2">
-            <PickedPlayers
-              stacked
-              players={picks.players}
-              names={names}
-              onRemove={picks.togglePlayer}
-              detail={
-                isScatter
-                  ? undefined
-                  : (id) => {
-                      const row = rows.find((r) => r.epicId === id)
-                      const value = statValue(row, stats[0], data, perMatch)
-                      return formatValue(stats[0], value, perMatch)
-                    }
-              }
-            />
-          </div>
-          <SearchSelect
-            label="Add a player"
-            size="sm"
-            className="w-full"
-            keepOpen
-            disabled={isFull}
-            items={allPlayers
-              .filter((row) => !picks.players.some((player) => player.id === row.epicId))
-              .map((row) => ({
-                value: row.epicId,
-                label: row.player,
-                icon: <Flag token={row.country} className="shrink-0 text-[13px]" />,
-              }))}
-            onSelect={picks.togglePlayer}
-            placeholder="Search players"
-            empty="No player by that name."
-          >
-            {isFull ? `Limit of ${MAX_PLAYERS} reached` : "Add player"}
-          </SearchSelect>
-        </aside>
-      </div>
-    </>
+        )
+      }
+      picks={picks}
+      players={{ most: MAX_PLAYERS }}
+      detail={
+        isScatter
+          ? undefined
+          : (id) => {
+              const row = rows.find((r) => r.epicId === id)
+              return formatValue(stats[0], statValue(row, stats[0], data, perMatch), perMatch)
+            }
+      }
+      names={names}
+      fonts={fonts}
+    />
   )
 }
 
-type Graph = { title: string; note: string; draw: (box: Box) => React.ReactNode }
+type DrawnGraph = Omit<Graph, "subtitle">
 type GraphInput<O> = {
   data: Dataset
   stats: ReturnType<typeof getStat>[]
@@ -229,7 +154,7 @@ function statGraph({
   picks,
   fonts,
   names,
-}: GraphInput<GraphOptions["histogram"]> & { names: ReadonlyMap<string, string> }): Graph {
+}: GraphInput<GraphOptions["histogram"]> & { names: ReadonlyMap<string, string> }): DrawnGraph {
   const shared = { data, stat, options, players: picks.players, fonts }
   if (options.view === "histogram") {
     return {
@@ -254,7 +179,7 @@ function scatterGraph({
   options,
   picks,
   fonts,
-}: GraphInput<ScatterOptions>): Graph {
+}: GraphInput<ScatterOptions>): DrawnGraph {
   const points = scatterPoints(data, x, y, options.perMatch)
   return {
     title: scatterTitle(x, y),

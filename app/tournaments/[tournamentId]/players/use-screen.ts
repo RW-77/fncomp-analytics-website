@@ -29,7 +29,11 @@ export function useScreen({
     [],
   )
   const open = useCallback((purpose: Purpose) => {
-    window.history.pushState({ [HISTORY_KEY]: purpose }, "")
+    const state = { [HISTORY_KEY]: purpose }
+    // Forward can have led to an entry whose graph couldn't open any more. It's
+    // used again, or Back would have to be pressed twice.
+    if (window.history.state?.[HISTORY_KEY]) window.history.replaceState(state, "")
+    else window.history.pushState(state, "")
     setScreen({ step: "open", purpose })
   }, [])
   const cancel = useCallback(() => {

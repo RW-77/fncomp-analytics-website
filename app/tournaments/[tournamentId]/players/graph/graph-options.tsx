@@ -9,9 +9,18 @@ import { SearchSelect } from "@/components/ui/search-select"
 import { Segmented } from "@/components/ui/segmented"
 import { Switch } from "@/components/ui/switch"
 
+import { DISTANCE_COLUMNS } from "@/lib/stat-capabilities"
+
 import { getStat, isRatio, PLAYER_STATS } from "../stats"
 import { shownRanks, typedRanks, type Range } from "./math"
-import type { HistogramOptions, ScatterOptions } from "./options"
+import {
+  applicableOptions,
+  MAX_BAR_PLAYERS,
+  type HistogramOptions,
+  type LineAxis,
+  type LineOptions,
+  type ScatterOptions,
+} from "./options"
 
 const TOTAL_OR_PER_MATCH = [
   { value: false, label: "Total" },
@@ -155,16 +164,144 @@ export function ScatterControls({
   )
 }
 
+export function LineControls({
+  stat,
+  onStatChange,
+  noData,
+  options: chosen,
+  onChange,
+  playerCount,
+}: {
+  stat: string
+  onStatChange: (stat: string) => void
+  noData: ReadonlySet<string> // stats this tournament has nothing for
+  options: LineOptions
+  onChange: (options: LineOptions) => void
+  playerCount: number
+}) {
+  const { label } = getStat(stat)
+  const ratio = isRatio(getStat(stat))
+  const options = applicableOptions(chosen, getStat(stat), playerCount)
+  const { axis } = options
+  const view = options.view[axis]
+  const set = (change: Partial<LineOptions>) => onChange({ ...chosen, ...change })
+
+  const noDistance = DISTANCE_COLUMNS.has(stat) ? undefined : `${label} has no distances`
+  const noTotal = ratio ? `${label} has no running total` : undefined
+  const noBars =
+    axis === "match" && playerCount > MAX_BAR_PLAYERS
+      ? `Bars fit up to ${MAX_BAR_PLAYERS} players`
+      : undefined
+  return (
+    <>
+      <StatSelect tag="Stat" value={stat} noData={noData} onChange={onStatChange} />
+      <Segmented<LineAxis>
+        label="Plot against"
+        showLabel
+        size="sm"
+        options={[
+          { value: "time", label: "Match time" },
+          { value: "distance", label: "Distance", disabledReason: noDistance },
+          { value: "match", label: "Match" },
+        ]}
+        value={axis}
+        onChange={(axis) => set({ axis })}
+      />
+      <Segmented
+        label="Show"
+        showLabel
+        size="sm"
+        options={[
+          { value: "total", label: "Cumulative", disabledReason: noTotal },
+          { value: "bins", label: axis === "match" ? "Each match" : "Per bin" },
+        ]}
+        value={view}
+        onChange={(view) => set({ view: { ...chosen.view, [axis]: view } })}
+      />
+      {axis === "time" && view === "bins" && (
+        <Segmented
+          label="Bin (min)"
+          showLabel
+          size="sm"
+          options={[1, 2, 5].map((value) => ({ value, label: String(value) }))}
+          value={options.minutes}
+          onChange={(minutes) => set({ minutes })}
+        />
+      )}
+      {axis === "distance" && view === "bins" && (
+        <Segmented
+          label="Bin (m)"
+          showLabel
+          size="sm"
+          options={[25, 50, 100].map((value) => ({ value, label: String(value) }))}
+          value={options.meters}
+          onChange={(meters) => set({ meters })}
+        />
+      )}
+      {axis === "match" && (
+        <Segmented
+          label="Draw as"
+          showLabel
+          size="sm"
+          options={[
+            { value: false, label: "Line" },
+            { value: true, label: "Bars", disabledReason: noBars },
+          ]}
+          value={options.bars}
+          onChange={(bars) => set({ bars })}
+        />
+      )}
+      {axis !== "match" && !ratio && (
+        <Segmented
+          label="Value"
+          showLabel
+          size="sm"
+          options={TOTAL_OR_PER_MATCH}
+          value={options.perMatch}
+          onChange={(perMatch) => set({ perMatch })}
+        />
+      )}
+      <Switch
+        label="Lobby average"
+        checked={options.average}
+        onChange={(average) => set({ average })}
+      />
+      {/* Why something above can't be chosen, or was changed. */}
+      <Reasons
+        reasons={[
+          chosen.axis === "distance" && noDistance
+            ? `${noDistance}, so this is match time now`
+            : noDistance,
+          noTotal,
+          noBars,
+        ]}
+      />
+    </>
+  )
+}
+
+function Reasons({ reasons }: { reasons: (string | undefined)[] }) {
+  const said = reasons.filter((reason) => reason !== undefined)
+  if (said.length === 0) return null
+  return (
+    <p role="status" className="basis-full text-caption text-ink-2">
+      {said.join(". ")}.
+    </p>
+  )
+}
+
 // A stat, with what it's for (its axis) on the left of the button.
 function StatSelect({
   tag,
   value,
   other,
+  noData,
   onChange,
 }: {
   tag: "X" | "Y" | "Stat"
   value: string
   other?: string // the stat on the other axis, which this one can't also be
+  noData?: ReadonlySet<string> // stats there's nothing to draw for
   onChange: (key: string) => void
 }) {
   const { label } = getStat(value)
@@ -183,7 +320,12 @@ function StatSelect({
         items={PLAYER_STATS.map((stat) => ({
           value: stat.key,
           label: stat.label,
-          disabledReason: stat.key === other ? `On ${tag === "X" ? "Y" : "X"}` : undefined,
+          disabledReason:
+            stat.key === other
+              ? `On ${tag === "X" ? "Y" : "X"}`
+              : noData?.has(stat.key)
+                ? "No data"
+                : undefined,
         }))}
         value={value}
         onSelect={onChange}

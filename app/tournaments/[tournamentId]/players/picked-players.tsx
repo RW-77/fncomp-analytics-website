@@ -14,12 +14,14 @@ export function PickedPlayers({
   onRemove,
   detail,
   stacked = false,
+  minimum = 0,
 }: {
   players: PickedPlayer[]
   names: ReadonlyMap<string, string>
   onRemove: (id: string) => void
   detail?: (id: string) => ReactNode // at the end of each one's line
   stacked?: boolean // one to a line
+  minimum?: number // how many have to stay
 }) {
   if (players.length === 0) return null
   return (
@@ -43,14 +45,16 @@ export function PickedPlayers({
             {detail && (
               <span className="font-num text-[12.5px] tabular-nums">{detail(player.id)}</span>
             )}
-            <button
-              type="button"
-              aria-label={`Remove ${name}`}
-              onClick={() => onRemove(player.id)}
-              className="-my-1 -mr-1 cursor-pointer rounded-[3px] p-1 text-ink-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-white"
-            >
-              <X className="size-3" strokeWidth={2.5} />
-            </button>
+            {players.length > minimum && (
+              <button
+                type="button"
+                aria-label={`Remove ${name}`}
+                onClick={() => onRemove(player.id)}
+                className="-my-1 -mr-1 cursor-pointer rounded-[3px] p-1 text-ink-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-white"
+              >
+                <X className="size-3" strokeWidth={2.5} />
+              </button>
+            )}
           </li>
         )
       })}

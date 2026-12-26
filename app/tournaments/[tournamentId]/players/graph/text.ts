@@ -4,7 +4,9 @@ import type { DaySelection } from "@/lib/tournaments"
 
 import { formatStat, isRatio, type PlayerStat } from "../stats"
 import type { Filters } from "../use-player-stats"
+import type { LineGraph } from "./lines"
 import type { Bar, Range } from "./math"
+import type { LineAxis, LineOptions } from "./options"
 
 // The words and numbers a graph says about itself: its titles, its subtitle,
 // and how values are written on it.
@@ -46,6 +48,34 @@ export function formatBar(stat: PlayerStat, { from, to }: Bar, whole: boolean): 
   return `${edge(from)}–${edge(to)}`
 }
 
+// On a line graph, where averages and shares of a match aren't whole numbers,
+// and a bin can hold less than a minute.
+export function formatLineValue(
+  stat: PlayerStat,
+  value: number | null,
+  { perMatch, cumulative }: { perMatch: boolean; cumulative: boolean },
+): string {
+  if (value !== null && stat.kind === "duration" && !cumulative) {
+    const seconds = Math.round(value)
+    return `${Math.floor(seconds / 60)}m ${seconds % 60}s`
+  }
+  return formatValue(stat, value, perMatch || (value !== null && !Number.isInteger(value)))
+}
+
+// Where the pointer is on a line graph's x-axis.
+export function formatPlace(
+  { shape, bins }: LineGraph,
+  axis: LineAxis,
+  x: number,
+  matchNumbers: number[],
+): string {
+  if (axis === "match") return `Match ${matchNumbers[x]}`
+  const unit = axis === "time" ? "min" : "m"
+  if (shape !== "bins") return `${axis === "time" ? x.toFixed(1) : Math.round(x)} ${unit}`
+  const [from, to] = bins.find(([from, to]) => x >= from && x <= to)!
+  return `${from}–${to} ${unit}`
+}
+
 /* ---------- titles ---------- */
 
 export const valueName = (stat: PlayerStat, perMatch: boolean) =>
@@ -65,6 +95,23 @@ export function leaderboardTitle(
 }
 
 export const scatterTitle = (x: PlayerStat, y: PlayerStat) => `${y.label} vs ${x.label}`
+
+export const AXIS_NAMES: Record<LineAxis, string> = {
+  time: "Match time (min)",
+  distance: "Distance (m)",
+  match: "Match",
+}
+
+export function lineTitle({ label }: PlayerStat, options: LineOptions): string {
+  const { axis } = options
+  if (options.view[axis] === "total") {
+    return `Cumulative ${label} by ${axis === "time" ? "match time" : axis}`
+  }
+  if (axis === "match") return `${label} by match`
+  return axis === "time"
+    ? `${label} per ${options.minutes} min of match time`
+    : `${label} per ${options.meters} m of distance`
+}
 
 /* ---------- subtitle ---------- */
 
