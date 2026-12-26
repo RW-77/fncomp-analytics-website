@@ -109,3 +109,5 @@ export const DISTANCE_COLUMNS: ReadonlySet<string> = new Set(
     .filter(([, sources]) => sources.some((s) => STAT_CAPABILITIES[s].supportsDistanceRange))
     .map(([column]) => column),
 )
+
+export const isStatColumn = (key: string) => Object.hasOwn(COLUMN_SOURCES, key)
