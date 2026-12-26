@@ -1,16 +1,14 @@
 "use client"
 
 import { useDeferredValue, useMemo, useRef, useState } from "react"
-import { ArrowLeft, Download } from "lucide-react"
 
 import { Flag } from "@/components/common/flag"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { SearchSelect } from "@/components/ui/search-select"
 import { Segmented } from "@/components/ui/segmented"
 import type { PlayerRow } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
+import { PageBar, useTitle } from "../page-bar"
 import { PickedPlayers } from "../picked-players"
 import { getStat } from "../stats"
 import { MAX_PLAYERS, type Picks } from "../use-picks"
@@ -45,8 +43,6 @@ import {
 } from "./text"
 import { SIZES, type Fonts, type SizeName } from "./theme"
 import { useGraphFonts } from "./use-graph-fonts"
-
-const MAX_TITLE = 80
 
 type GraphPageProps = {
   scope: Scope
@@ -92,8 +88,6 @@ function LoadedGraphPage({
 }: GraphPageProps & { fonts: Fonts }) {
   // A wide image is unreadable at a phone's width, so phones start with tall.
   const [size, setSize] = useState<SizeName>(() => (window.innerWidth < 700 ? "tall" : "wide"))
-  const [customTitle, setCustomTitle] = useState<string | null>(null)
-  const [saving, setSaving] = useState<"no" | "saving" | "failed">("no")
   const image = useRef<SVGSVGElement>(null)
   // Placing labels takes a moment, so the controls don't wait for it.
   const options = useDeferredValue(currentOptions)
@@ -107,80 +101,29 @@ function LoadedGraphPage({
   const graph = isScatter
     ? scatterGraph({ data, stats, options: options.scatter, picks, fonts })
     : statGraph({ data, stats, options: options.histogram, picks, fonts, names })
-  const title = customTitle?.trim() || graph.title
+  const title = useTitle(graph.title)
   const { base, filtered } = subtitle(scope, shownFilters, stats)
 
   const save = async () => {
-    if (!image.current) return
-    setSaving("saving")
-    try {
-      await saveImage(image.current, SIZES[size].scale, title)
-      setSaving("no")
-    } catch (error) {
-      console.error(error)
-      setSaving("failed")
-    }
+    if (image.current) await saveImage(image.current, SIZES[size].scale, title.drawn)
   }
 
   const isFull = picks.players.length >= MAX_PLAYERS
   const perMatch = options.histogram.perMatch
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-[7px] px-3.5 py-2.5">
-        <Button onClick={onBack}>
-          <ArrowLeft />
-          Back to table
-        </Button>
-        <div className="flex min-w-0 flex-[1_1_260px] items-center gap-2.5 max-lg:order-1 max-lg:basis-full">
-          <Input
-            aria-label="Title"
-            maxLength={MAX_TITLE}
-            className="max-w-[430px] px-[11px] font-title font-bold md:text-[16.5px]"
-            value={customTitle ?? graph.title}
-            onChange={(event) => setCustomTitle(event.target.value)}
-          />
-          {customTitle !== null && customTitle !== graph.title && (
-            <button
-              type="button"
-              onClick={() => setCustomTitle(null)}
-              className="cursor-pointer text-control whitespace-nowrap text-ink-2 underline hover:text-ink focus-visible:outline-2 focus-visible:outline-white"
-            >
-              Reset title
-            </button>
-          )}
-        </div>
-        {/* Where they don’t all fit, Save stays beside Back, and the title and size
-            take a line each under them. */}
-        <div className="max-lg:order-2">
-          <Segmented
-            label="Size"
-            showLabel
-            options={(Object.keys(SIZES) as SizeName[]).map((name) => ({
-              value: name,
-              label: SIZES[name].label,
-            }))}
-            value={size}
-            onChange={setSize}
-          />
-        </div>
-        <Button
-          variant="primary"
-          onClick={save}
-          disabled={saving === "saving"}
-          className="max-lg:ml-auto lg:ml-1.5"
-        >
-          <Download />
-          Save
-        </Button>
-        {saving === "failed" && (
-          <p
-            role="alert"
-            className="order-last basis-full text-control text-[#ff9d8f] md:text-right"
-          >
-            Couldn’t make the image. Try saving it again.
-          </p>
-        )}
-      </div>
+      <PageBar title={title} onBack={onBack} onSave={save}>
+        <Segmented
+          label="Size"
+          showLabel
+          options={(Object.keys(SIZES) as SizeName[]).map((name) => ({
+            value: name,
+            label: SIZES[name].label,
+          }))}
+          value={size}
+          onChange={setSize}
+        />
+      </PageBar>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-3.5 pt-0.5 pb-2.5">
         {isScatter ? (
@@ -212,7 +155,7 @@ function LoadedGraphPage({
           <GraphImage
             ref={image}
             size={size}
-            title={title}
+            title={title.drawn}
             subtitle={base}
             filtered={filtered}
             note={graph.note}

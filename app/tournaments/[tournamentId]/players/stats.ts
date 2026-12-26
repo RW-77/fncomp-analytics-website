@@ -34,6 +34,8 @@ export type PlayerStat = {
   kind: "count" | "duration" | "ratio" | "percent"
   // Set where a higher value is plainly better: the heatmap tints these.
   higherIsBetter?: boolean
+  lowerIsBetter?: boolean // ranked and compared from the lowest
+  neutral?: boolean // neither more nor fewer is better: Compare marks no best
   // A derived metric rather than a raw count.
   advanced?: boolean
 }
@@ -92,6 +94,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     icon: Shield,
     docHref: "/docs/basic-statistics",
     kind: "count",
+    lowerIsBetter: true,
   },
   {
     key: "damageRatio",
@@ -191,6 +194,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     icon: RotateCcw,
     docHref: "/docs/basic-statistics",
     kind: "count",
+    neutral: true,
   },
   {
     key: "rebootedOthers",
@@ -212,6 +216,7 @@ export const PLAYER_STATS: PlayerStat[] = [
     icon: PersonStanding,
     docHref: "/docs/basic-statistics",
     kind: "count",
+    neutral: true,
   },
   {
     key: "revivedOthers",

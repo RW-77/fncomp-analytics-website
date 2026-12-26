@@ -5,7 +5,9 @@ import { useCallback, useMemo, useState } from "react"
 import { PLAYER_COLORS } from "./player-colors"
 
 export const MAX_STATS = 2
-export const MAX_PLAYERS = 15
+export const MAX_PLAYERS = 15 // on a graph
+export const MIN_COMPARED = 2
+export const MAX_COMPARED = 5
 
 // `slot` is the player's color in PLAYER_COLORS. They keep it while others
 // come and go.
@@ -13,7 +15,8 @@ export type PickedPlayer = { id: string; slot: number }
 
 export const colorOf = (player: PickedPlayer) => PLAYER_COLORS[player.slot]
 
-// The stats and players picked for a graph. The first stat of two is x.
+// The stats and players picked for a graph, or the players picked to compare.
+// The first stat of two is x.
 export function usePicks() {
   const [stats, setStats] = useState<string[]>([])
   const [players, setPlayers] = useState<PickedPlayer[]>([])
