@@ -162,6 +162,12 @@ describe("matches", () => {
     const data = series(player([elims], { played: [0] }))
     assert.deepEqual(ys(graph("eliminations", data, { axis: "match", ...totals })), [2, 2])
   })
+  it("draw nothing for a player who was in none of them", () => {
+    const data = series(player([{ match: [], time: [] }], { played: [] }))
+    for (const axis of ["time", "match"] as const) {
+      assert.equal(graph("eliminations", data, { axis, ...totals }).lines.size, 0)
+    }
+  })
   it("ignore per match", () => {
     const g = graph("eliminations", series(player([elims])), { axis: "match", perMatch: true })
     assert.deepEqual(ys(g), [2, 0])
@@ -217,6 +223,11 @@ describe("lobby average", () => {
     assert.equal(g.average[0].y, 2)
     assert.equal(g.average[1].y, 1)
     assert.equal(g.average.at(-1)!.y, 3)
+  })
+  it("is 0 when the filters leave no one", () => {
+    const none = series(player([{ match: [], time: [] }]))
+    const g = graph("eliminations", none, {}, { lobbySize: 0 })
+    assert.equal(g.average.at(-1)!.y, 0)
   })
   it("starts with a narrowed window", () => {
     const late = [{ time: { match: [0], step: [60], total: [8] } }]

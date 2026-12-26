@@ -85,6 +85,7 @@ export function lineGraph({
   time: Range
   lobbySize: number // everyone in the table
 }): LineGraph {
+  const everyone = Math.max(1, lobbySize) // narrow filters can leave no one
   const { axis } = options
   const cumulative = options.view[axis] === "total"
   const byMatch = axis === "match"
@@ -140,8 +141,11 @@ export function lineGraph({
     values.map((y, i) => ({ x: middles[i], y }))
 
   const lines = new Map<string, Line>()
+  // Someone who was in none of these matches has no line. One at 0 would say
+  // they were there and did nothing.
+  const present = Object.entries(series.players).filter(([, player]) => player.played.length > 0)
   if (!cumulative || byMatch) {
-    for (const [id, player] of Object.entries(series.players)) {
+    for (const [id, player] of present) {
       let own = values(player.parts.map(eventBins), 1)
       if (cumulative) own = runningTotal(own)
       // A match they weren't in has no value, which isn't the same as 0.
@@ -150,7 +154,7 @@ export function lineGraph({
     }
     const lobby = values(
       series.lobby.map((_, i) => lobbyBins(lobbySteps[i])),
-      lobbySize,
+      everyone,
     )
     const average = perBin(cumulative ? runningTotal(lobby) : lobby)
     return { range, shape: "bins", bins, lines, average }
@@ -158,7 +162,7 @@ export function lineGraph({
 
   const [from, to] = range
   const isAliveTime = stat.kind === "duration"
-  for (const [id, player] of Object.entries(series.players)) {
+  for (const [id, player] of present) {
     const [events] = player.parts
     const points = isAliveTime
       ? aliveLine(events, range, scale)
@@ -174,7 +178,7 @@ export function lineGraph({
     shape: isAliveTime ? "slopes" : "steps",
     bins: [],
     lines,
-    average: lobbyLine(lobbySteps[0], lobbyStep, range, unit, scale / lobbySize),
+    average: lobbyLine(lobbySteps[0], lobbyStep, range, unit, scale / everyone),
   }
 }
 
