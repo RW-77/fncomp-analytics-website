@@ -5,20 +5,27 @@ import { cn } from "@/lib/utils"
 // A few choices side by side with one of them on, such as Heatmap | Off.
 export function Segmented<T extends string | number | boolean>({
   label,
+  showLabel = false,
+  size = "default",
   options,
   value,
   onChange,
 }: {
   label: string // names the group for screen readers
+  showLabel?: boolean // and shows its name beside it
+  size?: "default" | "sm"
   options: { value: T; label: string }[]
   value: T
   onChange: (value: T) => void
 }) {
-  return (
+  const group = (
     <div
       role="radiogroup"
       aria-label={label}
-      className="inline-flex h-ctl shrink-0 divide-x divide-edge overflow-hidden rounded-ctl border border-edge bg-raised"
+      className={cn(
+        "inline-flex shrink-0 divide-x divide-edge overflow-hidden rounded-ctl border border-edge bg-raised",
+        size === "sm" ? "h-ctl-sm" : "h-ctl",
+      )}
     >
       {options.map((option) => (
         <button
@@ -37,6 +44,15 @@ export function Segmented<T extends string | number | boolean>({
           {option.label}
         </button>
       ))}
+    </div>
+  )
+  if (!showLabel) return group
+  return (
+    <div className="flex items-center gap-2">
+      <span aria-hidden className="text-control whitespace-nowrap text-ink-2">
+        {label}
+      </span>
+      {group}
     </div>
   )
 }

@@ -4,18 +4,20 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { Hash, User } from "lucide-react"
 
 import { Flag } from "@/components/common/flag"
+import { foldName } from "@/lib/fold-name"
 import type { PlayerRow } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 import {
   nameType,
+  PickCell,
   RankCell,
   RankHeader,
   SortableHeader,
   StatCell,
   statHeader,
 } from "../table-cells"
-import { PLAYER_STATS } from "./stats"
+import { formatStat, PLAYER_STATS } from "./stats"
 
 export const columns: ColumnDef<PlayerRow>[] = [
   {
@@ -27,16 +29,22 @@ export const columns: ColumnDef<PlayerRow>[] = [
     size: 44,
     meta: { label: "Rank", icon: Hash },
     header: RankHeader,
-    cell: ({ row, table }) => <RankCell>{table.options.meta?.ranks?.get(row.id) ?? 0}</RankCell>,
+    cell: ({ row, table }) => {
+      const { ranks, picking } = table.options.meta ?? {}
+      if (picking) return <PickCell id={row.id} name={row.original.player} picking={picking} />
+      return <RankCell>{ranks?.get(row.id) ?? 0}</RankCell>
+    },
   },
   {
     accessorKey: "player",
     enableHiding: false,
     size: 186,
     meta: { label: "Player", description: "Player name.", icon: User },
-    header: ({ column }) => (
+    filterFn: (row, _, typed: string) => foldName(row.original.player).includes(foldName(typed)),
+    header: ({ column, table }) => (
       <SortableHeader
         label="Player"
+        disabled={table.options.meta?.picking?.columns !== undefined}
         onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         sorted={column.getIsSorted()}
       />
@@ -48,10 +56,12 @@ export const columns: ColumnDef<PlayerRow>[] = [
       </div>
     ),
   },
-  ...PLAYER_STATS.map(({ key, header, format, ...meta }): ColumnDef<PlayerRow> => ({
-    accessorKey: key,
-    meta,
-    header: statHeader(header),
-    cell: ({ getValue }) => <StatCell value={getValue<number | null>()} format={format} />,
+  ...PLAYER_STATS.map((stat): ColumnDef<PlayerRow> => ({
+    accessorKey: stat.key,
+    meta: stat,
+    header: statHeader(stat.header),
+    cell: ({ getValue }) => (
+      <StatCell value={getValue<number | null>()} format={(value) => formatStat(stat, value)} />
+    ),
   })),
 ]

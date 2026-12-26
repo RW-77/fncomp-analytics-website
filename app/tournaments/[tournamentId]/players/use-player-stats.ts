@@ -151,5 +151,15 @@ export function usePlayerStats({
 
   const flash = useMemo(() => changedCells(shown), [shown])
 
-  return { filters, changeFilters, rows: shown.rows, staleColumns, flash }
+  return {
+    filters,
+    changeFilters,
+    rows: shown.rows,
+    // The filters `rows` were worked out for. Anything that says what the
+    // numbers cover uses these, not `filters`, which can be ahead.
+    shownFilters: shown.filters,
+    staleColumns,
+    flash,
+    failed: currentQuery === failedQuery,
+  }
 }

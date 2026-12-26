@@ -29,4 +29,17 @@ function Checkbox({
   )
 }
 
-export { Checkbox }
+// The gold checkbox of the tournament pages.
+function GoldCheckbox({ className, ...props }: React.ComponentProps<typeof Checkbox>) {
+  return (
+    <Checkbox
+      className={cn(
+        "rounded-[3px] border-ink-3 shadow-none focus-visible:border-white focus-visible:ring-white/50 data-[state=checked]:border-gold data-[state=checked]:bg-gold data-[state=checked]:text-gold-ink dark:data-[state=checked]:bg-gold",
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+export { Checkbox, GoldCheckbox }

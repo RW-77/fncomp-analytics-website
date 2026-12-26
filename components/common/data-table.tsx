@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
+import type { TablePicking } from "@/components/common/use-data-table"
 import { cn } from "@/lib/utils"
 
 type DataTableRowProps<TData> = {
@@ -35,6 +36,7 @@ type DataTableRowProps<TData> = {
   staleColumns?: ReadonlySet<string>
   flash?: CellFlash
   columnValues?: ColumnValues
+  picking?: TablePicking
 }
 
 // Cells whose value changed in the latest data, as `${rowId}:${columnId}`.
@@ -89,29 +91,41 @@ function DataTableRowImpl<TData>({
   staleColumns,
   flash,
   columnValues,
+  picking,
 }: DataTableRowProps<TData>) {
+  const pickedColor = picking?.rows.get(row.id)
+  const canPick = picking && (pickedColor !== undefined || picking.rows.size < picking.maxRows)
+  let onClick = onRowClick && (() => onRowClick(row.original))
+  if (picking) onClick = canPick ? () => picking.toggleRow(row.id) : undefined
   return (
     <TableRow
       data-state={row.getIsSelected() && "selected"}
-      onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+      onClick={onClick}
       className={cn(
         "border-rule hover:bg-white/3",
-        onRowClick && "cursor-pointer",
+        onClick && "cursor-pointer",
+        picking && !canPick && "cursor-not-allowed",
+        pickedColor && "bg-white/7 hover:bg-white/9",
         isSelected && "bg-gold/10 hover:bg-gold/14",
       )}
     >
-      {row.getVisibleCells().map((cell) => {
+      {row.getVisibleCells().map((cell, i) => {
         const flashed = flash?.cells.has(`${row.id}:${cell.column.id}`)
         const heat = heatAttrs(columnValues?.get(cell.column.id), cell.getValue())
+        // A picked row has its color down its left edge.
+        const edge = i === 0 && pickedColor ? `inset 3px 0 ${pickedColor}` : undefined
         return (
           <TableCell
             {...heat}
+            style={{ ...heat?.style, boxShadow: edge }}
             // A new key remounts the cell, which restarts its flash.
             key={flashed ? `${cell.id}@${flash!.version}` : cell.id}
             className={cn(
               "h-row truncate px-2 py-0 font-num text-table font-medium tabular-nums transition-opacity duration-200 first:pl-3.5",
               staleColumns?.has(cell.column.id) && "opacity-45",
               flashed && "stat-flash",
+              picking?.columns?.picked.includes(cell.column.id) &&
+                "shadow-[inset_1px_0_var(--accent-gold),inset_-1px_0_var(--accent-gold)]",
             )}
           >
             {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -122,9 +136,52 @@ function DataTableRowImpl<TData>({
   )
 }
 
+// A header with a card about its column over it while it's pointed at. Clicking
+// the header closes the card, which would otherwise stay in the way of the
+// toolbar, until the pointer comes back to it. Not until it leaves: Radix can
+// still open the card just after that (it runs one timer from the pointer and
+// one from the focus a click gives, and leaving stops only the last).
+function HeaderCard({ header, children }: { header: React.ReactNode; children: React.ReactNode }) {
+  const [open, setOpen] = React.useState(false)
+  const clicked = React.useRef(false)
+  return (
+    <HoverCard open={open} onOpenChange={(open) => setOpen(open && !clicked.current)}>
+      <HoverCardTrigger asChild>
+        <span
+          className="flex w-full"
+          onClick={() => {
+            clicked.current = true
+            setOpen(false)
+          }}
+          onPointerEnter={() => (clicked.current = false)}
+        >
+          {header}
+        </span>
+      </HoverCardTrigger>
+      <HoverCardContent
+        side="top"
+        className="max-w-xs rounded-ctl border border-edge bg-raised p-0 text-left text-ink-2 shadow-none"
+      >
+        {children}
+      </HoverCardContent>
+    </HoverCard>
+  )
+}
+
+// Whether a row looks the same before and after a pick.
+function samePicking(id: string, a: TablePicking | undefined, b: TablePicking | undefined) {
+  if (a === b) return true
+  if (!a || !b) return false
+  return (
+    a.rows.get(id) === b.rows.get(id) &&
+    a.rows.size >= a.maxRows === b.rows.size >= b.maxRows &&
+    a.columns?.picked.join() === b.columns?.picked.join()
+  )
+}
+
 // Explicit comparator spells out the full set of inputs a row's render depends
 // on: its data (`row`, a stable reference — see `columnSig`), selection state,
-// column layout, and click handler. A selection change then re-renders only the
+// column layout, click handler, and what's picked. A selection change then re-renders only the
 // rows whose `isSelected` flipped (provided `onRowClick` is referentially stable
 // — see the leaderboard call site), while a column reorder/hide re-renders all
 // rows via `columnSig`. React.memo erases the generic call signature, so cast it
@@ -138,7 +195,8 @@ const DataTableRow = React.memo(
     prev.onRowClick === next.onRowClick &&
     prev.staleColumns === next.staleColumns &&
     prev.flash === next.flash &&
-    prev.columnValues === next.columnValues,
+    prev.columnValues === next.columnValues &&
+    samePicking(prev.row.id, prev.picking, next.picking),
 ) as typeof DataTableRowImpl
 
 // The table itself: headers over rows that scroll inside their own box. Its
@@ -170,7 +228,8 @@ export function DataTable<TData>({
   staleColumns?: ReadonlySet<string>
   flash?: CellFlash
 }) {
-  const { data, columns } = table.options
+  const { data, columns, meta: tableMeta } = table.options
+  const picking = tableMeta?.picking
   const columnValues = React.useMemo(() => heatmapValues(data, columns), [data, columns])
 
   // Layout signature passed to each (memoized) row so a column reorder or
@@ -200,7 +259,9 @@ export function DataTable<TData>({
               const headerEl = header.isPlaceholder
                 ? null
                 : flexRender(header.column.columnDef.header, header.getContext())
-              const description = header.isPlaceholder ? undefined : meta?.description
+              // The card opens over whatever is above the table, which while
+              // picking is what the picks lead to.
+              const description = header.isPlaceholder || picking ? undefined : meta?.description
 
               // Shared card body (title + description + optional advanced note),
               // reused whether or not the card links out to docs.
@@ -221,33 +282,25 @@ export function DataTable<TData>({
                   className="sticky top-0 z-10 h-auto border-y border-line bg-raised px-0 first:pl-3.5"
                 >
                   {description ? (
-                    <HoverCard>
-                      <HoverCardTrigger asChild>
-                        <span className="flex w-full">{headerEl}</span>
-                      </HoverCardTrigger>
-                      <HoverCardContent
-                        side="top"
-                        className="max-w-xs rounded-ctl border border-edge bg-raised p-0 text-left text-ink-2 shadow-none"
-                      >
-                        {meta?.docHref ? (
-                          <Link
-                            href={meta.docHref}
-                            className="group/doc block p-3.5 transition-colors hover:bg-white/3 focus-visible:outline-2 focus-visible:outline-white"
-                          >
-                            {cardBody}
-                            <p className="mt-2 flex items-center gap-1 text-caption font-medium group-hover/doc:text-ink">
-                              View documentation
-                              <ArrowUpRight className="size-3.5" />
-                            </p>
-                          </Link>
-                        ) : (
-                          <div className="p-3.5">
-                            {cardBody}
-                            <p className="mt-2 text-caption">Click to sort</p>
-                          </div>
-                        )}
-                      </HoverCardContent>
-                    </HoverCard>
+                    <HeaderCard header={headerEl}>
+                      {meta?.docHref ? (
+                        <Link
+                          href={meta.docHref}
+                          className="group/doc block p-3.5 transition-colors hover:bg-white/3 focus-visible:outline-2 focus-visible:outline-white"
+                        >
+                          {cardBody}
+                          <p className="mt-2 flex items-center gap-1 text-caption font-medium group-hover/doc:text-ink">
+                            View documentation
+                            <ArrowUpRight className="size-3.5" />
+                          </p>
+                        </Link>
+                      ) : (
+                        <div className="p-3.5">
+                          {cardBody}
+                          <p className="mt-2 text-caption">Click to sort</p>
+                        </div>
+                      )}
+                    </HeaderCard>
                   ) : (
                     headerEl
                   )}
@@ -280,6 +333,7 @@ export function DataTable<TData>({
                 staleColumns={staleColumns}
                 flash={flash}
                 columnValues={columnValues}
+                picking={picking}
               />
             ))
         ) : (

@@ -23,7 +23,7 @@ import { CSS } from "@dnd-kit/utilities"
 import { GripVertical, Lock, Search, SlidersHorizontal } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
+import { GoldCheckbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import {
   Sheet,
@@ -173,11 +173,10 @@ function ColumnToggleRow<TData>({ column }: { column: Column<TData, unknown> }) 
 
   return (
     <div className="flex items-center gap-3 rounded-ctl px-2 py-1.5 hover:bg-raised">
-      <Checkbox
+      <GoldCheckbox
         id={id}
         checked={column.getIsVisible()}
         onCheckedChange={(v) => column.toggleVisibility(!!v)}
-        className="rounded-[3px] border-ink-3 shadow-none focus-visible:border-white focus-visible:ring-white/50 data-[state=checked]:border-gold data-[state=checked]:bg-gold data-[state=checked]:text-gold-ink dark:data-[state=checked]:bg-gold"
       />
       {Icon ? <Icon className="size-4 shrink-0 text-ink-2" /> : null}
       <label htmlFor={id} className="flex-1 cursor-pointer text-sm text-ink select-none">
